@@ -11,9 +11,11 @@ import {
 } from '@simplewebauthn/server';
 import { regenerateSessionTokenForUser } from '../utils/jwtHelper.js';
 import { cookieOptions } from '../utils/cookieOptions.js';
+import {
+  WEBAUTHN_ORIGIN as ORIGIN,
+  WEBAUTHN_RP_ID as RP_ID,
+} from '../config/env.js';
 
-const RP_ID = process.env.WEBAUTHN_RP_ID ?? 'localhost';
-const ORIGIN = process.env.WEBAUTHN_ORIGIN ?? 'http://localhost:5173';
 const RP_NAME = 'ATACCothèque';
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 

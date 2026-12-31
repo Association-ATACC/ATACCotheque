@@ -1,9 +1,8 @@
 import { Router, Request, Response } from "express";
+import { MEILI_HOST, MEILI_MASTER_KEY } from "../config/env.js";
 
 const router = Router();
 
-const MEILI_HOST = process.env.MEILI_HOST || "http://meilisearch:7700";
-const MEILI_KEY = process.env.MEILI_MASTER_KEY || "devMasterKey";
 const SEARCH_TIMEOUT_MS = 10_000;
 
 /**
@@ -13,12 +12,12 @@ const SEARCH_TIMEOUT_MS = 10_000;
 router.post("/indexes/exams/search", async (req: Request, res: Response) => {
   try {
     const response = await fetch(
-      `${MEILI_HOST.replace(/\/+$/, "")}/indexes/exams/search`,
+      `${MEILI_HOST}/indexes/exams/search`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${MEILI_KEY}`,
+          Authorization: `Bearer ${MEILI_MASTER_KEY}`,
         },
         body: JSON.stringify(req.body ?? {}),
         signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),

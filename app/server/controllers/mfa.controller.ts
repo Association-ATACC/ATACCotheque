@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma.js';
-import { JWT_SECRET } from '../app.js';
+import { JWT_SECRET } from '../config/env.js';
 import { cookieOptions, preAuthCookieOptions } from '../utils/cookieOptions.js';
 import { generateSessionToken } from '../utils/jwtHelper.js';
 import { mfaRegistry } from '../lib/mfa/MfaRegistry.js';

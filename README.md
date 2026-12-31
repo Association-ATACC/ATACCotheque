@@ -73,19 +73,21 @@ The flake provides a NixOS module, `services.ataccotheque`, that does not use co
 
 ## Configuration
 
-Environment variables of the backend, already set by Docker Compose and by the NixOS module:
+Environment variables of the backend, already set by Docker Compose and by the NixOS module. None has a default value, and all of them except `CLIENT_DIR` are required: the server refuses to start and lists the ones that are missing or invalid. `API_PREFIX` can be empty, but must be defined.
 
 | Variable                            | Purpose                                                    | Docker                 | NixOS                           |
 | ----------------------------------- | ---------------------------------------------------------- | ---------------------- | ------------------------------- |
+| `NODE_ENV`                          | `production` or `development`                              | `production`           | `production`                    |
 | `DATABASE_URL`                      | PostgreSQL connection URL                                  | from `.env`            | `database.*` options            |
 | `MEILI_HOST`, `MEILI_MASTER_KEY`    | Meilisearch URL and key                                    | from `.env`            | `meilisearch.*` options         |
 | `JWT_SECRET`                        | Signs the sessions                                         | from `.env`            | `jwtSecretFile` option          |
 | `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` | Domain and public URL, used by passkeys                    | from `.env`            | `domain` option                 |
 | `FILES_DIR`                         | Exams and annexes                                          | `/app/files`           | `/var/lib/ataccotheque/files`   |
 | `EXPORT_DIR`                        | Backup archives                                            | `/app/export`          | `/var/lib/ataccotheque/export`  |
-| `CLIENT_DIR`                        | Built frontend to serve (unset: API only)                  | `/app/client`          | `frontend` package              |
-| `API_PREFIX`                        | Path of the API                                            | `/api`                 | `/api`                          |
-| `HOST`, `PORT`                      | Listening address and port                                 | all, `3000`            | `127.0.0.1`, `3000`             |
+| `CLIENT_DIR`                        | Built frontend to serve (unset or empty: API only)         | `/app/client`          | `frontend` package              |
+| `API_PREFIX`                        | Path of the API (empty: the root)                          | `/api`                 | `/api`                          |
+| `HOST`, `PORT`                      | Listening address and port                                 | `0.0.0.0`, `3000`      | `127.0.0.1`, `3000`             |
+| `CORS_ORIGIN`                       | Origin allowed to call the API                             | `WEBAUTHN_ORIGIN`      | `WEBAUTHN_ORIGIN`               |
 | `TRUST_PROXY`                       | Reverse proxies whose `X-Forwarded-For` header is trusted  | `loopback,uniquelocal` | `loopback`                      |
 
 ### Backups
@@ -93,8 +95,6 @@ Environment variables of the backend, already set by Docker Compose and by the N
 Administrators can create, download, upload and restore backups from the Import/Export page. Paths in the database are relative to `FILES_DIR`, so a backup can move between Docker and NixOS.
 
 Restoring replaces the exams and the course structure. It does **not** restore accounts, roles or passkeys. Archives do contain password hashes and MFA secrets: keep them private and never commit them.
-
-`build-import-archive.sh` builds an archive to restore from a folder laid out as `level/parcours/course/exam type/year/*.pdf`.
 
 ## Development
 

@@ -20,7 +20,7 @@ The API is mounted under `API_PREFIX`, which is `/api` in production.
 | `/api/pastExam`                                         | Submission, validation and reading of the exams      |
 | `/api/export`                                           | Backup and restore                                   |
 | `/meili/indexes/exams/search`                           | Exam search, the only Meilisearch route exposed      |
-| Anything else                                           | The client, when `CLIENT_DIR` is set                 |
+| Anything else                                           | The client, when `CLIENT_DIR` is set                      |
 
 ## Exams
 

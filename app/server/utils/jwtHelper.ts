@@ -1,4 +1,4 @@
-import { JWT_SECRET } from '../app.js';
+import { JWT_SECRET } from '../config/env.js';
 import jwt from 'jsonwebtoken';
 import { PreAuthJwtPayload, SessionJwtPayload } from '../types/jwt.types.js';
 import prisma from '../lib/prisma.js';

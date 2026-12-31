@@ -5,11 +5,13 @@ import {
   type AuthenticatorTransportFuture,
 } from '@simplewebauthn/server';
 import prisma from '../prisma.js';
+import {
+  WEBAUTHN_ORIGIN as ORIGIN,
+  WEBAUTHN_RP_ID as RP_ID,
+} from '../../config/env.js';
 import type { MfaStrategy, ChallengeData, MfaVerifyOptions } from './MfaStrategy.js';
 
 // Ces valeurs doivent correspondre exactement à l'origine du frontend.
-const RP_ID = process.env.WEBAUTHN_RP_ID ?? 'localhost';
-const ORIGIN = process.env.WEBAUTHN_ORIGIN ?? 'http://localhost:5173';
 
 /** TTL d'un challenge WebAuthn en millisecondes (5 minutes). */
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
