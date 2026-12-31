@@ -59,14 +59,7 @@ services.caddy = {
 };
 ```
 
-Or with the module's own nginx virtual host, disabled by default. It takes the same options as `services.nginx.virtualHosts.<name>`:
-
-```nix
-services.ataccotheque.nginx = {
-  enableACME = true;
-  forceSSL = true;
-};
-```
+With nginx, raise `client_max_body_size` (1 MB by default): the server already enforces its own limits.
 
 ### Remote database and Meilisearch
 
@@ -102,8 +95,7 @@ All under `services.ataccotheque`. See [modules/nixos.nix](modules/nixos.nix) fo
 | `database.createLocally`                       | `true`                            |
 | `database.name`, `database.user`               | `ataccotheque`                    |
 | `database.url`, `database.urlFile`             | local unix socket, `null`         |
-| `meilisearch.createLocally`, `meilisearch.url` | `true`, `http://127.0.0.1:7700`   |
-| `nginx`                                        | `null`                            |
+| `meilisearch.createLocally`, `meilisearch.url` | `true`, `http://localhost:7700`   |
 | `settings`                                     | extra environment variables       |
 | `environmentFile`                              | `null`                            |
 | `package`, `frontendPackage`                   | packages of this flake            |

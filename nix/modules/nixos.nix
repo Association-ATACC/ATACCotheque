@@ -2,7 +2,6 @@
 {
   config,
   lib,
-  modulesPath,
   pkgs,
   ...
 }:
@@ -12,7 +11,6 @@ let
     mkDefault
     mkEnableOption
     mkIf
-    mkMerge
     mkOption
     mkPackageOption
     types
@@ -27,26 +25,14 @@ let
     cfg.filesDir
     cfg.exportDir
   ];
-
-  # Address the reverse proxy uses to reach the server.
-  upstreamHost =
-    if
-      lib.elem cfg.host [
-        "0.0.0.0"
-        "::"
-      ]
-    then
-      "127.0.0.1"
-    else if lib.hasInfix ":" cfg.host then
-      "[${cfg.host}]"
-    else
-      cfg.host;
 in
 {
   options.services.ataccotheque = {
     enable = mkEnableOption "ATACCothèque, a platform to store and browse past university exams";
 
-    package = mkPackageOption flakePackages "backend" { pkgsText = "ataccotheque.packages.\${system}"; };
+    package = mkPackageOption flakePackages "backend" {
+      pkgsText = "ataccotheque.packages.\${system}";
+    };
 
     frontendPackage = mkPackageOption flakePackages "frontend" {
       pkgsText = "ataccotheque.packages.\${system}";
@@ -58,7 +44,8 @@ in
       description = ''
         Public domain name of the service.
 
-        Passkeys are bound to this name: changing it invalidates the registered ones.
+        Passkeys are bound to this name: changing it invalidates the
+        registered ones.
       '';
     };
 
@@ -81,8 +68,8 @@ in
       description = ''
         Whether to open {option}`services.ataccotheque.port` in the firewall.
 
-        Browsers only send the session cookie over HTTPS, so logging in requires a
-        reverse proxy. See {option}`services.ataccotheque.nginx`.
+        Browsers only send the session cookie over HTTPS, so logging in
+        requires a reverse proxy.
       '';
     };
 
@@ -194,8 +181,8 @@ in
 
       url = mkOption {
         type = types.str;
-        default = "http://127.0.0.1:${toString config.services.meilisearch.listenPort}";
-        defaultText = literalExpression ''"http://127.0.0.1:''${toString config.services.meilisearch.listenPort}"'';
+        default = "http://${config.services.meilisearch.listenAddress}:${toString config.services.meilisearch.listenPort}";
+        defaultText = literalExpression ''"http://''${config.services.meilisearch.listenAddress}:''${toString config.services.meilisearch.listenPort}"'';
         example = "https://search.example.org";
         description = "URL of the Meilisearch instance.";
       };
@@ -204,35 +191,13 @@ in
         type = types.externalPath;
         example = "/run/secrets/meilisearch-master-key";
         description = ''
-          File containing the master key of Meilisearch, at least 16 bytes long.
-          It can be generated with `openssl rand -hex 32`.
+          File containing the master key of Meilisearch, at least 16 bytes
+          long. It can be generated with `openssl rand -hex 32`.
 
           With a remote instance, any key that is allowed to manage and search
           the `exams` index is enough.
         '';
       };
-    };
-
-    nginx = mkOption {
-      type = types.nullOr (
-        types.submodule (
-          import "${modulesPath}/services/web-servers/nginx/vhost-options.nix" { inherit config lib; }
-        )
-      );
-      default = null;
-      example = literalExpression ''
-        {
-          enableACME = true;
-          forceSSL = true;
-        }
-      '';
-      description = ''
-        If not null, creates an nginx virtual host for
-        {option}`services.ataccotheque.domain` with these settings.
-
-        nginx is not required: it is only a convenient way to get HTTPS, and any
-        other reverse proxy can forward all requests to the server.
-      '';
     };
 
     settings = mkOption {
@@ -304,63 +269,36 @@ in
       }
     ];
 
-    services.ataccotheque.settings = {
-      API_PREFIX = "/api";
-      CLIENT_DIR = "${cfg.frontendPackage}";
-      EXPORT_DIR = cfg.exportDir;
-      FILES_DIR = cfg.filesDir;
-      HOST = cfg.host;
-      MEILI_HOST = cfg.meilisearch.url;
-      PORT = toString cfg.port;
-    }
-    // lib.optionalAttrs (cfg.database.urlFile == null && cfg.database.url != null) {
-      DATABASE_URL = cfg.database.url;
-    };
+    services = {
+      ataccotheque.settings = {
+        API_PREFIX = "/api";
+        CLIENT_DIR = "${cfg.frontendPackage}";
+        EXPORT_DIR = cfg.exportDir;
+        FILES_DIR = cfg.filesDir;
+        HOST = cfg.host;
+        MEILI_HOST = cfg.meilisearch.url;
+        PORT = toString cfg.port;
+      }
+      // lib.optionalAttrs (cfg.database.urlFile == null && cfg.database.url != null) {
+        DATABASE_URL = cfg.database.url;
+      };
 
-    services.postgresql = mkIf cfg.database.createLocally {
-      enable = true;
-      ensureDatabases = [ cfg.database.name ];
-      ensureUsers = [
-        {
-          name = cfg.database.user;
-          ensureDBOwnership = true;
-        }
-      ];
-    };
+      postgresql = mkIf cfg.database.createLocally {
+        enable = true;
+        ensureDatabases = [ cfg.database.name ];
+        ensureUsers = [
+          {
+            name = cfg.database.user;
+            ensureDBOwnership = true;
+          }
+        ];
+      };
 
-    services.meilisearch = mkIf cfg.meilisearch.createLocally {
-      enable = true;
-      masterKeyFile = cfg.meilisearch.masterKeyFile;
-      settings.env = mkDefault "production";
-    };
-
-    services.nginx = mkIf (cfg.nginx != null) {
-      enable = true;
-      virtualHosts.${cfg.domain} = mkMerge [
-        cfg.nginx
-        {
-          locations =
-            let
-              proxyPass = "http://${upstreamHost}:${toString cfg.port}";
-            in
-            {
-              "/" = {
-                inherit proxyPass;
-                recommendedProxySettings = mkDefault true;
-                extraConfig = "client_max_body_size 250m;";
-              };
-              # Backups can be large: stream them instead of storing them twice.
-              "= /api/export/upload" = {
-                inherit proxyPass;
-                recommendedProxySettings = mkDefault true;
-                extraConfig = ''
-                  client_max_body_size 25g;
-                  proxy_request_buffering off;
-                '';
-              };
-            };
-        }
-      ];
+      meilisearch = mkIf cfg.meilisearch.createLocally {
+        enable = true;
+        masterKeyFile = cfg.meilisearch.masterKeyFile;
+        settings.env = mkDefault "production";
+      };
     };
 
     networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [ cfg.port ];

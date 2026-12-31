@@ -15,8 +15,33 @@
       domain = "localhost";
       jwtSecretFile = "/etc/secrets/jwt";
       meilisearch.masterKeyFile = "/etc/secrets/meilisearch";
-      nginx = { };
     };
+
+    services.nginx = {
+      enable = true;
+      virtualHosts.localhost = {
+        locations =
+          let
+            proxyPass = "http://127.0.0.1:3000";
+          in
+          {
+            "/" = {
+              inherit proxyPass;
+              recommendedProxySettings = true;
+              extraConfig = "client_max_body_size 250m;";
+            };
+            "= /api/export/upload" = {
+              inherit proxyPass;
+              recommendedProxySettings = true;
+              extraConfig = ''
+                client_max_body_size 25g;
+                proxy_request_buffering off;
+              '';
+            };
+          };
+      };
+    };
+
   };
 
   testScript = ''
