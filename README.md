@@ -55,8 +55,6 @@ The application listens on http://localhost:8099. Exams are stored in `../files`
 
 **HTTPS:** browsers only send the session cookie over HTTPS, except on `localhost`. Put an HTTPS reverse proxy in front of port 8099, and let it accept request bodies of 250 MB (25 GB on `/api/export/upload`).
 
-**Upgrading from a version with nginx:** the old container still holds port 8099, so remove it with `docker compose up -d --build --remove-orphans`.
-
 ### Useful commands
 
 ```bash
