@@ -1,3 +1,6 @@
+# Not the default name, so that development never replaces the production containers
+name: ataccotheque-dev
+
 services:
   postgresql:
     image: postgres:latest
@@ -61,8 +64,8 @@ services:
     volumes:
       - ./app/server:/app
       - /app/node_modules
-      - ../files:/app/files
-      - ../export:/app/export
+      - ../files-dev:/app/files
+      - ../export-dev:/app/export
     depends_on:
       - postgresql
       - meilisearch

@@ -48,3 +48,5 @@ src/
 ├── config/        # Endpoints, permissions, navigation and icons
 └── lib/           # Helpers
 ```
+
+To work on it, see the [development guide](../../docs/DEVELOPMENT.md).

@@ -56,3 +56,5 @@ Archives contain password hashes and MFA secrets, so they must stay private.
 ```
 
 The environment variables are described in the [main README](../../README.md#configuration).
+
+To work on it, see the [development guide](../../docs/DEVELOPMENT.md).
