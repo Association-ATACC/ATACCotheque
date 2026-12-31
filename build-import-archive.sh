@@ -8,7 +8,8 @@ fi
 
 SRC_DIR=$(realpath "$1")
 OUT_ARCHIVE=${2:-manual_import.tar.gz}
-FILES_BASE=${FILES_BASE:-/app/files}
+# Relative on purpose: the archive can be restored on Docker and on NixOS.
+FILES_BASE=${FILES_BASE:-files}
 
 if [[ ! -d "$SRC_DIR" ]]; then
   echo "Source folder not found: $SRC_DIR" >&2

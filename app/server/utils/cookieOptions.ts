@@ -1,5 +1,6 @@
 // Options de cookie partagées pour toute l'app
 import { CookieOptions } from 'express';
+import { API_PREFIX } from '../config/env.js';
 
 /** Cookie de session complet — valable 2h. */
 export const cookieOptions: CookieOptions = {
@@ -7,6 +8,7 @@ export const cookieOptions: CookieOptions = {
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'strict',
   maxAge: 2 * 60 * 60 * 1000, // 2h
+  path: `${API_PREFIX}/`,
 };
 
 /**
@@ -18,5 +20,5 @@ export const preAuthCookieOptions: CookieOptions = {
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'strict',
   maxAge: 5 * 60 * 1000, // 5 min
-  path: '/user/mfa',
+  path: `${API_PREFIX}/user/mfa`,
 };

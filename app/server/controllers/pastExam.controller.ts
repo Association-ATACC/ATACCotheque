@@ -8,13 +8,14 @@ import {
   removeExamDocument,
   upsertVerifiedExamDocument,
 } from "../lib/searchIndexSync.js";
+import { FILES_DIR } from "../config/env.js";
+import { resolveStoredPath, toStoredPath } from "../utils/storedPath.js";
 
 interface MulterRequest extends Request {
   files: {
     [key: string]: Express.Multer.File[];
   };
 }
-const uploadDir = process.env.UPLOAD_DIR || "/app/files";
 
 async function recreatepdf(pdfBuffer: Buffer): Promise<Uint8Array> {
   const oldPdf = await PDFDocument.load(pdfBuffer, { ignoreEncryption: true });
@@ -70,7 +71,7 @@ export const uploadAllPastExam = async (req: Request, res: Response) => {
     if (isNaN(parseInt(courseId))) {
       return res.status(400).json({ message: "Erreur id cours" });
     }
-    const courseDir = path.join(uploadDir, safeCourseId);
+    const courseDir = path.join(FILES_DIR, safeCourseId);
     if (!fs.existsSync(courseDir)) {
       fs.mkdirSync(courseDir, { recursive: true });
     }
@@ -94,7 +95,7 @@ export const uploadAllPastExam = async (req: Request, res: Response) => {
     try {
       newPastExam = await prisma.pastExam.create({
         data: {
-          path: mainFilePath,
+          path: toStoredPath(mainFilePath),
           year: parseInt(year),
           courseId: parseInt(courseId),
           examTypeId: parseInt(examTypeId),
@@ -157,7 +158,7 @@ export const uploadAllPastExam = async (req: Request, res: Response) => {
               data: {
                 name: annexe.comment?.slice(0, 200) || "Document annexe",
                 type: "FILE",
-                path: optionalFilePath,
+                path: toStoredPath(optionalFilePath),
                 pastExamId: newPastExam.id,
               },
             });
@@ -227,31 +228,33 @@ export const getPastExamToReview = async (req: Request, res: Response) => {
   }
 };
 
-const EXAMS_ROOT = "/app/files";
-
-function normalizeDbFilePath(dbPath: string): string {
-  const rawPath = dbPath.trim();
-
-  // Keep absolute paths unchanged (e.g. /app/files/...).
-  if (path.isAbsolute(rawPath)) {
-    return path.normalize(rawPath);
+/** Sends a stored file inline, or an error when it is missing or not allowed. */
+function sendStoredFile(
+  res: Response,
+  storedPath: string,
+  downloadName: string,
+) {
+  const filePath = resolveStoredPath(storedPath);
+  if (!filePath) {
+    return res.status(403).json({ error: "Accès non autorisé" });
   }
 
-  // Migrate legacy relative storage formats.
-  if (rawPath === "../files" || rawPath === "files") {
-    return EXAMS_ROOT;
-  }
+  res.setHeader("Content-Disposition", `inline; filename="${downloadName}"`);
+  res.sendFile(path.relative(FILES_DIR, filePath), { root: FILES_DIR }, (err) => {
+    if (!err || res.headersSent) return;
+    console.error("Erreur d'envoi du fichier:", err);
+    res.removeHeader("Content-Disposition");
+    const missing = (err as NodeJS.ErrnoException).code === "ENOENT";
+    res
+      .status(missing ? 404 : 500)
+      .json({ error: missing ? "Fichier introuvable" : "Erreur de fichier" });
+  });
+}
 
-  if (rawPath.startsWith("../files/")) {
-    return path.join(EXAMS_ROOT, rawPath.slice("../files/".length));
-  }
-
-  if (rawPath.startsWith("files/")) {
-    return path.join(EXAMS_ROOT, rawPath.slice("files/".length));
-  }
-
-  // Last resort: keep path anchored under EXAMS_ROOT.
-  return path.join(EXAMS_ROOT, rawPath);
+/** Deletes a stored file if it exists. */
+function deleteStoredFile(storedPath: string | null | undefined) {
+  const filePath = resolveStoredPath(storedPath);
+  if (filePath) fs.rmSync(filePath, { force: true });
 }
 
 export const getFileInvalid = async (req: Request, res: Response) => {
@@ -284,41 +287,9 @@ export const getFileInvalid = async (req: Request, res: Response) => {
 
     const courseName = result.course?.name ?? "inconnu";
     const examType = result.examtype?.name ?? "inconnu";
-    // ... (le début de ta fonction reste identique jusqu'à la définition du downloadName)
     const downloadName = `Ataccothèque_${courseName}_${examType}_${result.year}.pdf`;
 
-    // 1. Nettoyer le chemin issu de la BDD (ex: "files/3/file-123.pdf")
-    let dbPath = result.path;
-    if (dbPath.startsWith("../files")) {
-      dbPath = dbPath.replace("../files", "files");
-    }
-
-    // 2. Créer le chemin absolu réel pour le conteneur (ex: "/app/files/3/file-123.pdf")
-    const realPath = path.resolve(process.cwd(), dbPath);
-    const EXAMS_ROOT = path.resolve(process.cwd(), "files"); // "/app/files"
-
-    // Protection path traversal
-    if (!realPath.startsWith(EXAMS_ROOT)) {
-      return res.status(403).json({ error: "Accès non autorisé" });
-    }
-
-    res.setHeader("Content-Disposition", `inline; filename="${downloadName}"`);
-
-    if (process.env.NODE_ENV === "production") {
-      // 3. Extraire le chemin relatif pour Nginx (ex: "/files/3/file-123.pdf")
-      // process.cwd() vaut "/app", on l'enlève de la chaîne
-      const nginxPath = realPath.replace(process.cwd(), "");
-
-      res.setHeader("X-Accel-Redirect", nginxPath);
-      res.end();
-    } else {
-      res.sendFile(realPath, (err) => {
-        if (err) {
-          console.error("Erreur de téléchargement en dev:", err);
-          if (!res.headersSent) res.status(500).send("Erreur de fichier");
-        }
-      });
-    }
+    return sendStoredFile(res, result.path, downloadName);
   } catch (error) {
     console.error("Erreur lors de la récupération du fichier:", error);
     return res
@@ -405,30 +376,11 @@ async function serveAnnexeFile(
     return res.status(404).json({ error: "Fichier introuvable" });
   }
 
-  const downloadName = `Ataccothèque_annexe${result.id}.pdf`;
-
-  // Protection path traversal
-  const normalizedDbPath = normalizeDbFilePath(result.path);
-  const realPath = path.resolve(normalizedDbPath);
-  if (!realPath.startsWith(path.resolve(EXAMS_ROOT))) {
-    return res.status(403).json({ error: "Accès non autorisé" });
-  }
-
-  res.setHeader("Content-Disposition", `inline; filename="${downloadName}"`);
-
-  if (process.env.NODE_ENV === "production") {
-    // Nginx is configured with internal location /files mapped to /app/files.
-    const nginxPath = realPath.replace(EXAMS_ROOT, "/files");
-    res.setHeader("X-Accel-Redirect", nginxPath);
-    res.end();
-  } else {
-    res.sendFile(realPath, (err) => {
-      if (err) {
-        console.error("Erreur de téléchargement en dev:", err);
-        if (!res.headersSent) res.status(500).send("Erreur de fichier");
-      }
-    });
-  }
+  return sendStoredFile(
+    res,
+    result.path,
+    `Ataccothèque_annexe${result.id}.pdf`,
+  );
 }
 
 export const getAnnexeFile = async (req: Request, res: Response) => {
@@ -492,10 +444,10 @@ export const updateAnnale = async (req: Request, res: Response) => {
     if (isNaN(parseInt(courseId))) {
       return res.status(400).json({ message: "Erreur id cours" });
     }
-    const courseDir = path.join(uploadDir, safeCourseId);
+    const courseDir = path.join(FILES_DIR, safeCourseId);
     if (!fs.existsSync(courseDir)) fs.mkdirSync(courseDir, { recursive: true });
 
-    let mainFilePath = existingExam.path;
+    let storedMainPath = existingExam.path;
 
     if (files && files["file"] && files["file"].length > 0) {
       const mainFile = files["file"][0];
@@ -509,20 +461,19 @@ export const updateAnnale = async (req: Request, res: Response) => {
           .json({ message: "Le fichier principal n'est pas un PDF valide." });
       }
 
-      if (mainFilePath && fs.existsSync(mainFilePath)) {
-        fs.unlinkSync(mainFilePath);
-      }
+      deleteStoredFile(existingExam.path);
 
       const safeMainPdfBytes = await recreatepdf(mainFile.buffer);
       const mainFilename = `file-${Date.now()}-${Math.round(Math.random() * 1e9)}.pdf`;
-      mainFilePath = path.join(courseDir, mainFilename);
+      const mainFilePath = path.join(courseDir, mainFilename);
       fs.writeFileSync(mainFilePath, safeMainPdfBytes);
+      storedMainPath = toStoredPath(mainFilePath);
     }
 
     await prisma.pastExam.update({
       where: { id: parsedExamId },
       data: {
-        path: mainFilePath,
+        path: storedMainPath,
         year: parseInt(year),
         courseId: parseInt(courseId),
         examTypeId: parseInt(examTypeId),
@@ -548,12 +499,8 @@ export const updateAnnale = async (req: Request, res: Response) => {
 
     for (const oldAnnexe of existingExam.annexe) {
       if (!incomingIds.includes(oldAnnexe.id)) {
-        if (
-          oldAnnexe.type === "FILE" &&
-          oldAnnexe.path &&
-          fs.existsSync(oldAnnexe.path)
-        ) {
-          fs.unlinkSync(oldAnnexe.path);
+        if (oldAnnexe.type === "FILE") {
+          deleteStoredFile(oldAnnexe.path);
         }
         await prisma.annexe.delete({ where: { id: oldAnnexe.id } });
       }
@@ -565,12 +512,8 @@ export const updateAnnale = async (req: Request, res: Response) => {
         const oldAnnexe = existingExam.annexe.find((a) => a.id === annexeId);
 
         if (annexe.type === "URL") {
-          if (
-            oldAnnexe?.type === "FILE" &&
-            oldAnnexe.path &&
-            fs.existsSync(oldAnnexe.path)
-          ) {
-            fs.unlinkSync(oldAnnexe.path);
+          if (oldAnnexe?.type === "FILE") {
+            deleteStoredFile(oldAnnexe.path);
           }
           try {
             const allowedUrl = new URL(annexe.url);
@@ -599,12 +542,8 @@ export const updateAnnale = async (req: Request, res: Response) => {
             files[annexe.fileKey] &&
             files[annexe.fileKey].length > 0
           ) {
-            if (
-              oldAnnexe?.type === "FILE" &&
-              oldAnnexe.path &&
-              fs.existsSync(oldAnnexe.path)
-            ) {
-              fs.unlinkSync(oldAnnexe.path);
+            if (oldAnnexe?.type === "FILE") {
+              deleteStoredFile(oldAnnexe.path);
             }
             const annexeFile = files[annexe.fileKey][0];
             const safeOptPdfBytes = await recreatepdf(annexeFile.buffer);
@@ -617,7 +556,7 @@ export const updateAnnale = async (req: Request, res: Response) => {
               data: {
                 name: annexe.comment?.slice(0, 200) || "Document annexe",
                 type: "FILE",
-                path: optionalFilePath,
+                path: toStoredPath(optionalFilePath),
                 url: null,
                 isVerified: true,
               },
@@ -670,7 +609,7 @@ export const updateAnnale = async (req: Request, res: Response) => {
             data: {
               name: annexe.comment?.slice(0, 200) || "Document annexe",
               type: "FILE",
-              path: optionalFilePath,
+              path: toStoredPath(optionalFilePath),
               pastExamId: parsedExamId,
               isVerified: true,
             },
@@ -718,16 +657,14 @@ export const deletePastExam = async (req: Request, res: Response) => {
 
     res.status(200).json({ message: "Annale supprimée avec succès" });
 
-    const safeDeleteFile = (filePath: string | null) => {
-      if (filePath && fs.existsSync(filePath)) {
-        try {
-          fs.unlinkSync(filePath);
-        } catch (fsError) {
-          console.warn(
-            `Impossible de supprimer le fichier ${filePath} :`,
-            fsError,
-          );
-        }
+    const safeDeleteFile = (storedPath: string | null) => {
+      try {
+        deleteStoredFile(storedPath);
+      } catch (fsError) {
+        console.warn(
+          `Impossible de supprimer le fichier ${storedPath} :`,
+          fsError,
+        );
       }
     };
 
@@ -857,27 +794,11 @@ export const getPublicFile = async (req: Request, res: Response) => {
 
     if (!exam) return res.status(404).json({ error: "Fichier introuvable" });
 
-    // Path resolution
-    const normalizedDbPath = normalizeDbFilePath(exam.path);
-    const realPath = path.resolve(normalizedDbPath);
-
-    if (!realPath.startsWith(path.resolve(EXAMS_ROOT))) {
-      return res.status(403).json({ error: "Accès non autorisé" });
-    }
-
-    const downloadName = `Ataccothèque_${exam.course.name}_${exam.year}.pdf`;
-    res.setHeader("Content-Disposition", `inline; filename="${downloadName}"`);
-
-    // Use the optimized Nginx/Express send method like in getFileInvalid
-    if (process.env.NODE_ENV === "production") {
-      const nginxPath = realPath.replace(EXAMS_ROOT, "/files");
-      res.setHeader("X-Accel-Redirect", nginxPath);
-      res.end();
-    } else {
-      res.sendFile(realPath, (err) => {
-        if (err && !res.headersSent) res.status(500).send("Erreur de fichier");
-      });
-    }
+    return sendStoredFile(
+      res,
+      exam.path,
+      `Ataccothèque_${exam.course.name}_${exam.year}.pdf`,
+    );
   } catch (err) {
     console.error("Erreur getPublicFile:", err);
     return res.status(500).json({ error: "Erreur serveur" });

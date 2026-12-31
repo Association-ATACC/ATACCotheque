@@ -15,11 +15,15 @@ import {
   getPublicAnnexeFile,
 } from "../controllers/pastExam.controller.js";
 import { uploadMiddleware } from "../middlewares/multer.js";
+import { limitBodySize } from "../middlewares/limitBodySize.js";
 import { verifyToken } from "../middlewares/verifyToken.js";
 import { verifyPerms } from "../middlewares/verifyPerms.js";
 import { verifyOnboardingCompleted } from "../middlewares/verifyOnboarding.js";
 import { AppPermission } from "@prisma/client";
 import { uploadLimiter } from "../lib/rateLimiter.js";
+
+// Files are buffered in memory, so the whole request is capped too.
+const MAX_UPLOAD_SIZE = 250 * 1024 * 1024; // 250 MB
 
 const router = Router();
 
@@ -29,7 +33,13 @@ const router = Router();
 router.get("/public/:id", getPublicExam);
 router.get("/public/:id/file", getPublicFile);
 router.get("/public/annexe/:id", getPublicAnnexeFile);
-router.post("/upload", uploadLimiter, uploadMiddleware, uploadAllPastExam);
+router.post(
+  "/upload",
+  uploadLimiter,
+  limitBodySize(MAX_UPLOAD_SIZE),
+  uploadMiddleware,
+  uploadAllPastExam,
+);
 
 // ==========================================
 // 2. APPLY AUTHENTICATION MIDDLEWARE
@@ -50,6 +60,7 @@ router.get("/list", verifyPerms(AppPermission.MANAGE_EXAMS), getAllPastExams);
 router.put(
   "/updateAnnale",
   verifyPerms(AppPermission.MANAGE_EXAMS),
+  limitBodySize(MAX_UPLOAD_SIZE),
   uploadMiddleware,
   updateAnnale,
 );

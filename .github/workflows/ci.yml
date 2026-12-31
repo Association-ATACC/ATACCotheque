@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nix-eval:
+    name: Nix / flake
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v32
+
+      - name: Evaluate every output on every system
+        run: nix flake check --no-build --all-systems
+
+      - name: Check that flake.lock is up to date
+        run: nix flake lock --no-update-lock-file
+
+      - name: Enter the development shell
+        run: nix develop --command bash -euxc 'bun --version; prisma --version'
+
+  nix-build:
+    name: Nix / ${{ matrix.check }} (${{ matrix.system }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # "package" runs the packages against PostgreSQL and Meilisearch,
+        # the "nixos-*" checks test the module in virtual machines.
+        check: [package, nixos-local, nixos-remote-database]
+        system: [x86_64-linux]
+        runner: [ubuntu-latest]
+        include:
+          # No KVM on the ARM runners, so no virtual machines there.
+          - check: package
+            system: aarch64-linux
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v32
+      - run: nix build --print-build-logs --no-link ".#checks.${{ matrix.system }}.${{ matrix.check }}"
+
+  docker-production:
+    name: Docker / production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install the tools used by the test
+        run: sudo apt-get update && sudo apt-get install --yes jq oathtool
+
+      - name: Configure
+        run: cp .env.example .env
+
+      - name: Build and start
+        run: docker compose up --detach --build --wait
+
+      - name: End-to-end scenario
+        id: e2e
+        run: |
+          public_file=$(bash -euo pipefail nix/tests/e2e.sh http://localhost:8099)
+          echo "public_file=$public_file" >> "$GITHUB_OUTPUT"
+
+      - name: Data survives the replacement of the containers
+        env:
+          PUBLIC_FILE: ${{ steps.e2e.outputs.public_file }}
+        run: |
+          docker compose down
+          docker compose up --detach --wait
+          curl --fail --silent --show-error --output exam.pdf \
+            --retry 30 --retry-delay 2 --retry-all-errors "http://localhost:8099$PUBLIC_FILE"
+          [[ $(head --bytes 4 exam.pdf) == %PDF ]]
+
+      - name: Logs
+        if: failure()
+        run: docker compose ps --all; docker compose logs --no-color
+
+  docker-development:
+    name: Docker / development
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_FILE: docker-compose.dev.yml
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build and start
+        run: docker compose up --detach --build
+
+      - name: Wait for the servers
+        run: |
+          for url in http://localhost:3000/health http://localhost:5173; do
+            curl --fail --silent --show-error --output /dev/null \
+              --retry 30 --retry-delay 2 --retry-all-errors "$url"
+          done
+
+      - name: Create the database
+        run: |
+          timeout 60 bash -c 'until docker compose exec -T postgresql pg_isready -U dev_user -d ataccotheque_dev; do sleep 1; done'
+          docker compose exec -T backend bunx prisma migrate deploy
+          docker compose exec -T backend bunx prisma db seed
+
+      - name: Log in
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --json '{"username":"admin","password":"admin"}' http://localhost:3000/user/login
+
+      - name: Logs
+        if: failure()
+        run: docker compose ps --all; docker compose logs --no-color
