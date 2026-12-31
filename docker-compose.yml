@@ -31,7 +31,7 @@ services:
 
   backend:
     build:
-      context: ./app/server
+      context: ./app
       dockerfile: Dockerfile
     container_name: ataccotheque-backend
     restart: always
@@ -43,13 +43,23 @@ services:
       MEILI_ENV: production
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
       JWT_SECRET: ${JWT_SECRET}
-      API_ENDPOINT: /api
-      CORS_ORIGIN: http://nginx:8099
+      API_PREFIX: /api
+      CORS_ORIGIN: ${WEBAUTHN_ORIGIN}
+      # Only believe X-Forwarded-For when it comes from a reverse proxy on a private address
+      TRUST_PROXY: loopback,uniquelocal
+      # Paths inside the container
+      FILES_DIR: /app/files
+      EXPORT_DIR: /app/export
+      CLIENT_DIR: /app/client
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID}
       WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN}
     depends_on:
       postgresql:
         condition: service_healthy
+      meilisearch:
+        condition: service_started
+    ports:
+      - "8099:3000"
     volumes:
       - ../files:/app/files
       - ../export:/app/export
@@ -57,26 +67,6 @@ services:
       sh -c "bunx prisma migrate deploy &&
              bunx prisma db seed &&
              bun run start"
-    networks:
-      - ataccotheque-network
-
-  nginx:
-    build:
-      context: .
-      dockerfile: nginx/Dockerfile
-      args:
-        VITE_API_ENDPOINT: /api
-        VITE_MEILI_HOST: /meili
-    ports:
-      - "8099:80"
-    depends_on:
-      - backend
-      - meilisearch
-    restart: always
-    environment:
-      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
-    volumes:
-      - ../files:/app/files:ro
     networks:
       - ataccotheque-network
 

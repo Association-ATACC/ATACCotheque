@@ -14,6 +14,9 @@ import {
   uploadExport,
 } from "../controllers/export.controller.js";
 import { EXPORT_ROOT } from "../lib/exportService.js";
+import { limitBodySize } from "../middlewares/limitBodySize.js";
+
+const MAX_ARCHIVE_SIZE = 25 * 1024 ** 3; // 25 GB
 
 const router = Router();
 
@@ -55,6 +58,7 @@ router.post(
   verifyToken,
   verifyOnboardingCompleted,
   verifyPerms(AppPermission.MANAGE_IMPORT_EXPORT),
+  limitBodySize(MAX_ARCHIVE_SIZE),
   upload.single("archive"),
   uploadExport,
 );

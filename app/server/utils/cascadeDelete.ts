@@ -1,11 +1,13 @@
 import prisma from "../lib/prisma.js";
 import { removeExamDocument } from "../lib/searchIndexSync.js";
+import { resolveStoredPath } from "./storedPath.js";
 import fs from "fs/promises";
 
 /*
  * Deletes a file from the filesystem if it exists otherswise does nothing.
  */
-async function deleteFileSafely(filePath: string | null | undefined) {
+async function deleteFileSafely(storedPath: string | null | undefined) {
+  const filePath = resolveStoredPath(storedPath);
   if (!filePath) return;
   try {
     await fs.unlink(filePath);

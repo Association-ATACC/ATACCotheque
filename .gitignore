@@ -36,3 +36,6 @@ build/
 
 # --- Docker ---
 docker-compose.override.yml
+# --- Nix ---
+result
+result-*

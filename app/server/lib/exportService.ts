@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import prisma from "./prisma.js";
 import { ExportStatus } from "@prisma/client";
 import { rebuildExamsIndex } from "./searchIndexSync.js";
+import { EXPORT_DIR, FILES_DIR } from "../config/env.js";
 
 // Allowed join tables (implicit many-to-many) to include in backups
 const RAW_TABLES = [
@@ -13,8 +14,8 @@ const RAW_TABLES = [
   "_MajorToParcours",
 ];
 
-export const EXPORT_ROOT = process.env.EXPORT_DIR || path.resolve("export");
-const FILES_ROOT = process.env.FILES_DIR || path.resolve("files");
+export const EXPORT_ROOT = EXPORT_DIR;
+const FILES_ROOT = FILES_DIR;
 
 export type ImportStatus = "IDLE" | "RUNNING" | "SUCCESS" | "FAILED";
 
@@ -456,23 +457,12 @@ const parseJoinRow = (row: Record<string, string>) =>
     Object.entries(row).map(([key, value]) => [key, asInt(value)]),
   );
 
+// Empties the directory without removing it: it can be a mount point, or live
+// in a parent directory that the server is not allowed to write to.
 const clearDirectory = async (dirPath: string) => {
-  try {
-    await fs.rm(dirPath, { recursive: true, force: true });
-    return;
-  } catch (error: any) {
-    if (error?.code !== "EBUSY") throw error;
-    // Fallback: delete children without removing the mount point
-    await fs.mkdir(dirPath, { recursive: true });
-    const entries = await fs.readdir(dirPath, { withFileTypes: true });
-    for (const entry of entries) {
-      const target = path.join(dirPath, entry.name);
-      if (entry.isDirectory()) {
-        await fs.rm(target, { recursive: true, force: true });
-      } else {
-        await fs.rm(target, { force: true });
-      }
-    }
+  await fs.mkdir(dirPath, { recursive: true });
+  for (const entry of await fs.readdir(dirPath)) {
+    await fs.rm(path.join(dirPath, entry), { recursive: true, force: true });
   }
 };
 

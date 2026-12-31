@@ -353,7 +353,7 @@ export const loginUser = async (req: Request<{}, {}, IUser>, res: Response) => {
  * POST /api/users/logout
  */
 export const logoutUser = (req: Request, res: Response) => {
-  res.clearCookie("jwt");
+  res.clearCookie("jwt", cookieOptions);
   res.clearCookie("pre_auth_jwt", preAuthCookieOptions);
   res.status(200).json({ message: "Déconnexion réussie" });
 };
@@ -406,7 +406,7 @@ export const verifyUser = async (req: Request, res: Response) => {
     });
 
     if (!user) {
-      res.clearCookie("jwt");
+      res.clearCookie("jwt", cookieOptions);
       return res.status(401).json({ error: "Utilisateur non trouvé" });
     }
 
@@ -422,7 +422,7 @@ export const verifyUser = async (req: Request, res: Response) => {
     };
     res.status(200).json(sanitizedUser);
   } catch (error) {
-    res.clearCookie("jwt");
+    res.clearCookie("jwt", cookieOptions);
     res.status(401).json({ error: "Session invalide" });
   }
 };

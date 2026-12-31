@@ -45,7 +45,8 @@ if (!meiliHost) {
   throw new Error("VITE_MEILI_HOST environment variable is not defined.");
 }
 
-if (!meiliApiKey) {
+// In production the backend proxies the search and adds the key itself.
+if (!isProd && !meiliApiKey) {
   throw new Error(
     "VITE_MEILI_API_KEY environment variable is not defined. Use a search-only key.",
   );
@@ -58,7 +59,11 @@ if (isProd && isBrowserLocalhostLike(apiEndpoint)) {
 }
 
 // Prevent accidental exposure of privileged keys in production bundles.
-if (isProd && /(master|admin|devmasterkey)/i.test(meiliApiKey)) {
+if (
+  isProd &&
+  meiliApiKey &&
+  /(master|admin|devmasterkey)/i.test(meiliApiKey)
+) {
   throw new Error(
     "VITE_MEILI_API_KEY appears to be a privileged key. Use a search-only key.",
   );

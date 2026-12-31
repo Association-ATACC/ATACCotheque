@@ -46,8 +46,10 @@ services:
       MEILI_HOST: http://meilisearch:7700
       MEILI_MASTER_KEY: devMasterKey
       JWT_SECRET: changeMe
-      API_ENDPOINT: http://localhost:3000
       CORS_ORIGIN: http://localhost:5173
+      # Paths inside the container
+      FILES_DIR: /app/files
+      EXPORT_DIR: /app/export
       FORCE_SEED: true
       WEBAUTHN_RP_ID: localhost
       WEBAUTHN_ORIGIN: http://localhost:5173
