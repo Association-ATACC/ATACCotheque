@@ -78,20 +78,6 @@ if (CLIENT_DIR) {
   app.use(createClientRouter(CLIENT_DIR));
 }
 
-// JWT_SECRET
-if (!process.env.JWT_SECRET) {
-  throw new Error(
-    "JWT_SECRET environment variable is not defined. Server stopped.",
-  );
-}
-export const JWT_SECRET = process.env.JWT_SECRET;
-
-const onListening = () => {
-  console.log(`App listening on ${HOST ?? "*"}:${PORT}`);
-};
-
-if (HOST) {
-  app.listen(PORT, HOST, onListening);
-} else {
-  app.listen(PORT, onListening);
-}
+app.listen(PORT, HOST, () => {
+  console.log(`App listening on ${HOST}:${PORT}`);
+});

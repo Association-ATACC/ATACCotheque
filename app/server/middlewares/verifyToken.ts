@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { JWT_SECRET } from '../app.js';
+import { JWT_SECRET } from '../config/env.js';
 import { cookieOptions } from '../utils/cookieOptions.js';
 import { AppJwtPayload, SessionJwtPayload } from '../types/jwt.types.js';
 

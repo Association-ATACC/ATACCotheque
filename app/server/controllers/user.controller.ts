@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import prisma from "../lib/prisma.js";
 import bcrypt from "bcryptjs";
 import jwt, { JwtPayload } from "jsonwebtoken";
-import { JWT_SECRET } from "../app.js";
+import { JWT_SECRET } from "../config/env.js";
 import { cookieOptions, preAuthCookieOptions } from "../utils/cookieOptions.js";
 import {
   getPaginationParams,

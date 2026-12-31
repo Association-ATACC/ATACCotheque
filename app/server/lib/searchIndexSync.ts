@@ -1,5 +1,6 @@
 import { MeiliSearch } from "meilisearch";
 import type { Prisma } from "@prisma/client";
+import { MEILI_HOST, MEILI_MASTER_KEY } from "../config/env.js";
 
 type SearchSyncPrisma = {
   pastExam: {
@@ -47,12 +48,9 @@ interface ExamSearchDocument {
   }>;
 }
 
-const host = process.env.MEILI_HOST || "http://meilisearch:7700";
-const apiKey = process.env.MEILI_MASTER_KEY || "devMasterKey";
-
 const meiliClient = new MeiliSearch({
-  host,
-  apiKey,
+  host: MEILI_HOST,
+  apiKey: MEILI_MASTER_KEY,
 });
 
 const examsIndex = meiliClient.index("exams");

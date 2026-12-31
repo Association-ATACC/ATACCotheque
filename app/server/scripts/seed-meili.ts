@@ -1,11 +1,12 @@
-import "dotenv/config";
 import { MeiliSearch } from "meilisearch";
 import prisma from "../lib/prisma.js";
+import { MEILI_HOST, MEILI_MASTER_KEY } from "../config/env.js";
 
 // Configuration
-const host = process.env.MEILI_HOST || "http://meilisearch:7700";
-const apiKey = process.env.MEILI_MASTER_KEY || "devMasterKey";
-const meiliClient = new MeiliSearch({ host, apiKey });
+const meiliClient = new MeiliSearch({
+  host: MEILI_HOST,
+  apiKey: MEILI_MASTER_KEY,
+});
 
 function parseAliases(rawAliases?: string | null): string[] {
   if (!rawAliases) return [];
@@ -21,7 +22,7 @@ function parseAliases(rawAliases?: string | null): string[] {
 }
 
 async function seedMeilisearch() {
-  console.log(`🔎 Connecting to Meilisearch at: ${host}`);
+  console.log(`🔎 Connecting to Meilisearch at: ${MEILI_HOST}`);
   const index = meiliClient.index("exams");
 
   console.log("🗑️  Clearing existing Meilisearch documents...");

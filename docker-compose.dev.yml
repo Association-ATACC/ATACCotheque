@@ -41,16 +41,19 @@ services:
     container_name: ataccotheque-backend-dev
     environment:
       NODE_ENV: development
+      HOST: 0.0.0.0
       PORT: 3000
       DATABASE_URL: postgresql://dev_user:devpassword@postgresql:5432/ataccotheque_dev?schema=public
       MEILI_HOST: http://meilisearch:7700
       MEILI_MASTER_KEY: devMasterKey
       JWT_SECRET: changeMe
+      # The API is at the root. CLIENT_DIR is not set because Vite serves the client
+      API_PREFIX: ""
       CORS_ORIGIN: http://localhost:5173
+      TRUST_PROXY: "false"
       # Paths inside the container
       FILES_DIR: /app/files
       EXPORT_DIR: /app/export
-      FORCE_SEED: true
       WEBAUTHN_RP_ID: localhost
       WEBAUTHN_ORIGIN: http://localhost:5173
     ports:

@@ -5,13 +5,14 @@ import {
   syncExamsForUpdatedEntities,
   removeExamDocument,
 } from "./searchIndexSync.js";
+import { DATABASE_URL, IS_PRODUCTION } from "../config/env.js";
 
 const globalForPrisma = global as unknown as {
   prisma: PrismaClient;
 };
 
 const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: DATABASE_URL,
 });
 
 const basePrisma =
@@ -264,6 +265,6 @@ const prisma = basePrisma.$extends({
   },
 });
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = basePrisma;
+if (!IS_PRODUCTION) globalForPrisma.prisma = basePrisma;
 
 export default prisma;

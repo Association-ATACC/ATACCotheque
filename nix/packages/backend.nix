@@ -90,6 +90,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     makeWrapper ${lib.getExe bun} $out/bin/ataccotheque-server \
       --add-flags "--no-install $share/app.js" \
+      --set NODE_ENV production \
       --prefix PATH : ${
         lib.makeBinPath [
           gnutar
@@ -98,7 +99,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       }
 
     makeWrapper ${lib.getExe bun} $out/bin/ataccotheque-seed \
-      --add-flags "--no-install $share/prisma/seed.js"
+      --add-flags "--no-install $share/prisma/seed.js" \
+      --set NODE_ENV production
 
     makeWrapper ${lib.getExe prisma_7} $out/bin/ataccotheque-migrate \
       --add-flags "migrate deploy" \

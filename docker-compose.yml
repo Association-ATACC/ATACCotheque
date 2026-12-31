@@ -4,11 +4,11 @@ services:
     container_name: ataccotheque-postgresql
     restart: always
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:?} -d ${POSTGRES_DB:?}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -22,7 +22,7 @@ services:
     container_name: ataccotheque-meilisearch
     restart: always
     environment:
-      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?}
       MEILI_ENV: production
     volumes:
       - meilisearch_data:/meili_data
@@ -37,22 +37,22 @@ services:
     restart: always
     environment:
       NODE_ENV: production
+      HOST: 0.0.0.0
       PORT: 3000
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgresql:5432/${POSTGRES_DB}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgresql:5432/${POSTGRES_DB:?}?schema=public
       MEILI_HOST: http://meilisearch:7700
-      MEILI_ENV: production
-      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
-      JWT_SECRET: ${JWT_SECRET}
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?}
+      JWT_SECRET: ${JWT_SECRET:?}
       API_PREFIX: /api
-      CORS_ORIGIN: ${WEBAUTHN_ORIGIN}
+      CORS_ORIGIN: ${WEBAUTHN_ORIGIN:?}
       # Only believe X-Forwarded-For when it comes from a reverse proxy on a private address
       TRUST_PROXY: loopback,uniquelocal
       # Paths inside the container
       FILES_DIR: /app/files
       EXPORT_DIR: /app/export
       CLIENT_DIR: /app/client
-      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID}
-      WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:?}
+      WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:?}
     depends_on:
       postgresql:
         condition: service_healthy

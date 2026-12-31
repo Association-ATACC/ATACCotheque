@@ -1,7 +1,7 @@
 import rateLimit from "express-rate-limit";
 import jwt from "jsonwebtoken";
 import type { Request } from "express";
-import { JWT_SECRET } from "../app.js";
+import { JWT_SECRET } from "../config/env.js";
 import type { PreAuthJwtPayload } from "../types/jwt.types.js";
 
 /**

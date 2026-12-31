@@ -27,19 +27,15 @@ WORKDIR /app
 
 COPY server/package.json server/bun.lock server/prisma.config.ts ./
 COPY server/prisma ./prisma
+# Used by the seed, which runs from its source
 COPY server/lib ./lib
+COPY server/config ./config
 
 RUN bun install --frozen-lockfile --production \
   && DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" bunx prisma generate
 
 COPY --from=server /build/dist ./dist
 COPY --from=client /build/dist ./client
-
-ENV NODE_ENV=production \
-    API_PREFIX=/api \
-    FILES_DIR=/app/files \
-    EXPORT_DIR=/app/export \
-    CLIENT_DIR=/app/client
 
 EXPOSE 3000
 

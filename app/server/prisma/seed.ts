@@ -1,10 +1,7 @@
 import prisma from "../lib/prisma.js";
 import { AppPermission } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import "dotenv/config";
-
-const IS_DEV = process.env.NODE_ENV !== "production";
-const FORCE_SEED = process.env.FORCE_SEED === "true";
+import { IS_PRODUCTION } from "../config/env.js";
 
 async function isFirstStartup() {
   try {
@@ -87,11 +84,10 @@ async function main() {
   const firstStartup = await isFirstStartup();
 
   console.log("🌱 Starting database seed...");
-  console.log(`📊 Environment: ${process.env.NODE_ENV || "development"}`);
+  console.log(`📊 Environment: ${IS_PRODUCTION ? "production" : "development"}`);
   console.log(`🔄 First startup detected: ${firstStartup}`);
-  console.log(`⚙️  Force seed: ${FORCE_SEED}`);
 
-  if (firstStartup || (IS_DEV && FORCE_SEED)) {
+  if (firstStartup || !IS_PRODUCTION) {
     console.log("▶️  Applying seed configuration...\n");
 
     await seedDefaultRoles();
@@ -105,7 +101,7 @@ async function main() {
     console.log("\n✨ Seed completed successfully!");
   } else {
     console.log(
-      "⏭️  Skipping seed - database already initialized (use FORCE_SEED=true in dev)",
+      "⏭️  Skipping seed - database already initialized",
     );
   }
 }

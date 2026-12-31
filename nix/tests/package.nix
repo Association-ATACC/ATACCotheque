@@ -34,11 +34,15 @@ stdenvNoCC.mkDerivation {
 
     API_PREFIX = "/api";
     CLIENT_DIR = "${frontend}";
+    CORS_ORIGIN = "http://localhost:3000";
     HOST = "127.0.0.1";
     JWT_SECRET = "not-a-secret";
     MEILI_HOST = "http://127.0.0.1:7700";
     MEILI_MASTER_KEY = "not-a-secret-master-key";
     PORT = "3000";
+    TRUST_PROXY = "false";
+    WEBAUTHN_ORIGIN = "http://localhost:3000";
+    WEBAUTHN_RP_ID = "localhost";
   };
 
   checkPhase = ''
@@ -51,6 +55,10 @@ stdenvNoCC.mkDerivation {
     MEILI_NO_ANALYTICS=true meilisearch --db-path "$NIX_BUILD_TOP/meilisearch" &
     meilisearch_pid=$!
     curl --silent --fail --retry 30 --retry-delay 1 --retry-connrefused "$MEILI_HOST/health"
+
+    # A missing variable must stop the server.
+    output=$(env --unset=JWT_SECRET timeout 10 ataccotheque-server 2>&1 || true)
+    [[ $output == *"JWT_SECRET is not defined"* ]]
 
     ataccotheque-migrate
     ataccotheque-seed
