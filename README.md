@@ -2,14 +2,6 @@
 
 ATACCothèque is a platform to store and browse past university exams. Our association collects, organises and shares them to help students prepare for their own.
 
-- [Tech stack](#tech-stack)
-- [Production with Docker](#production-with-docker)
-- [Production with NixOS](#production-with-nixos)
-- [Configuration](#configuration)
-- [Development](#development)
-- [Tests](#tests)
-- [Contributing](#contributing)
-
 ## Tech stack
 
 | Part     | Technologies                                                                                     |
@@ -36,6 +28,7 @@ In production, the backend is the only entry point:
 ├── docker-compose.yml        # Production
 ├── docker-compose.dev.yml    # Development
 ├── .env.example              # Settings for docker-compose.yml
+├── docs/                     # Development and contribution guides
 ├── flake.nix
 └── nix/                      # Packages, NixOS module and tests
 ```
@@ -96,70 +89,14 @@ Administrators can create, download, upload and restore backups from the Import/
 
 Restoring replaces the exams and the course structure. It does **not** restore accounts, roles or passkeys. Archives do contain password hashes and MFA secrets: keep them private and never commit them.
 
-## Development
+## Documentation
 
-### Starting
+| Document                                     | Content                                                           |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)   | Run the project locally, make common changes, test, troubleshoot  |
+| [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | Report a problem, conventions, pull requests                      |
+| [app/client/README.md](app/client/README.md) | Client: pages, structure                                          |
+| [app/server/README.md](app/server/README.md) | Server: routes, security, backups, structure                      |
+| [nix/README.md](nix/README.md)               | Nix packages, NixOS module and its options                        |
 
-```bash
-docker compose -f docker-compose.dev.yml up --build --force-recreate --renew-anon-volumes
-```
-
-On the first start, create the tables and the default account, then restart the backend:
-
-```bash
-docker compose -f docker-compose.dev.yml exec backend bunx prisma migrate dev
-docker compose -f docker-compose.dev.yml exec backend bunx prisma db seed
-docker compose -f docker-compose.dev.yml restart backend
-```
-
-| Service     | URL                   |
-| ----------- | --------------------- |
-| Frontend    | http://localhost:5173 |
-| Backend     | http://localhost:3000 |
-| Meilisearch | http://localhost:7700 |
-| Adminer     | http://localhost:8080 |
-
-To browse the database with Adminer, choose the system `PostgreSQL`, the server `postgresql`, the user `dev_user`, the password `devpassword` and the database `ataccotheque_dev`.
-
-### Editor support
-
-Your editor needs the dependencies on your machine, outside of Docker. Run in both `app/client` and `app/server`:
-
-```bash
-bun install
-```
-
-The Prisma client is generated from the schema. In `app/server`, run this again after each schema change:
-
-```bash
-DATABASE_URL=postgresql://localhost/unused bunx prisma generate
-```
-
-With Nix, `nix develop` provides Bun, Node.js, Prisma, PostgreSQL and Meilisearch.
-
-### Adding a dependency
-
-Run `bun add <package>` in `app/client` or `app/server`, then rebuild the containers with the start command above. Also [update the hash used by Nix](nix/README.md#updating-dependencies), otherwise CI fails.
-
-### Changing the database schema
-
-Edit `app/server/prisma/schema.prisma`, then create a migration with a short description of the change:
-
-```bash
-docker compose -f docker-compose.dev.yml exec backend bunx prisma migrate dev --name user_add_email
-docker compose -f docker-compose.dev.yml exec backend bunx prisma generate
-```
-
-`app/server/prisma/seed.ts` fills the database with its default content. It runs at **every** start in production, so it must check what already exists.
-
-## Tests
-
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push and pull request. The same end-to-end scenario, [`nix/tests/e2e.sh`](nix/tests/e2e.sh), covers login with MFA, upload, validation, search, backup and restore on Docker and on NixOS.
-
-To run it against Docker, on an **empty** installation, since it changes the admin password and creates data (requires `curl`, `jq` and `oathtool`):
-
-```bash
-bash -euo pipefail nix/tests/e2e.sh http://localhost:8099
-```
-
-For Nix, see [nix/README.md](nix/README.md#tests).
+Contributions are welcome: start with [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
