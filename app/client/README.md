@@ -1,73 +1,50 @@
-# React + TypeScript + Vite
+# ATACCothèque – Client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The web interface of ATACCothèque, where students browse and submit past exams and the association manages them.
 
-Currently, two official plugins are available:
+It is a single-page application built with React, TypeScript, Vite, Tailwind CSS and [shadcn/ui](https://ui.shadcn.com). It compiles to static files, which the [server](../server/README.md) serves in production.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Pages
 
-## React Compiler
+| Path                   | Purpose                                    | Access                 |
+| ---------------------- | ------------------------------------------ | ---------------------- |
+| `/`                    | Landing page                               | Everyone               |
+| `/search`              | Search and filter the exams                | Everyone               |
+| `/exam/:examId`        | Read an exam and its annexes               | Everyone               |
+| `/upload`              | Submit an exam, published after validation | Everyone               |
+| `/contact`             | Contact the association                    | Everyone               |
+| `/login`               | Log in with a password or a passkey        | Logged-out users       |
+| `/mfa-challenge`       | Second step of the login                   | During login           |
+| `/onboarding`          | First login: new password and MFA setup    | New accounts           |
+| `/admin/dashboard`     | Overview                                   | Logged-in users        |
+| `/admin/exams`         | List of all the exams                      | `MANAGE_EXAMS`         |
+| `/admin/validExam`     | Validate the submitted exams               | `MANAGE_EXAMS`         |
+| `/admin/manageExam`    | Edit an exam                               | `MANAGE_EXAMS`         |
+| `/admin/pedago`        | Majors, levels, tracks, courses, exam types | `MANAGE_PEDAGO`        |
+| `/admin/users`         | Accounts and roles                         | `MANAGE_USERS`         |
+| `/admin/import-export` | Backups                                    | `MANAGE_IMPORT_EXPORT` |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Hiding a page is only a convenience: the server checks the permissions on every request.
 
-## Expanding the ESLint configuration
+## Communication with the server
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+The client only talks to the server, through two paths:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- `/api` for all the data, with the session kept in an `HttpOnly` cookie
+- `/meili` for the search, which the server forwards to Meilisearch
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+It holds no secret, and in particular no Meilisearch key.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Structure
+
 ```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+src/
+├── App.tsx        # Routes
+├── routes/        # Pages, with the administration in routes/admin
+├── components/    # Shared components, with the shadcn/ui ones in components/ui
+├── contexts/      # Authentication state
+├── services/      # HTTP client for the API
+├── hooks/         # Shared hooks
+├── config/        # Endpoints, permissions, navigation and icons
+└── lib/           # Helpers
 ```

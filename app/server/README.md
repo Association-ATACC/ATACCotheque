@@ -1,82 +1,58 @@
-# Backend Server - Express + TypeScript
+# ATACCothèque – Server
 
-## Structure du projet
+The backend of ATACCothèque. It exposes the API, stores the exams, and is the single entry point of the application: it also serves the [client](../client/README.md) and forwards the search to Meilisearch.
 
-Le backend utilise Express.js avec TypeScript pour un typage fort et une meilleure maintenabilité.
+It is written in TypeScript with Express and runs on Bun. Data lives in PostgreSQL, accessed through Prisma, and files are stored on disk.
 
-## Configuration
+## Routes
 
-### Installation des dépendances
+The API is mounted under `API_PREFIX`, which is `/api` in production.
 
-```bash
-npm install
+| Path                                                    | Purpose                                              |
+| ------------------------------------------------------- | ---------------------------------------------------- |
+| `/api/health`                                           | Health check                                         |
+| `/api/user`                                             | Login, logout and accounts                           |
+| `/api/user/mfa`                                         | Second step of the login                             |
+| `/api/auth/passkey`                                     | Login with a passkey                                 |
+| `/api/onboarding`                                       | First login: new password and MFA setup              |
+| `/api/role`                                             | Roles and their permissions                          |
+| `/api/major`, `/level`, `/parcours`, `/course`, `/examType` | Course structure                                 |
+| `/api/pastExam`                                         | Submission, validation and reading of the exams      |
+| `/api/export`                                           | Backup and restore                                   |
+| `/meili/indexes/exams/search`                           | Exam search, the only Meilisearch route exposed      |
+| Anything else                                           | The client, when `CLIENT_DIR` is set                 |
+
+## Exams
+
+Anyone can submit an exam, as a PDF with optional annexes. It stays private until a user with `MANAGE_EXAMS` validates it. It then becomes public and is added to the search index.
+
+Files are stored in `FILES_DIR`, in one folder per course. The database keeps their path relative to that directory, so the data can move to another installation.
+
+## Security
+
+- **Sessions** are signed tokens in `HttpOnly`, `SameSite=Strict` cookies, sent only over HTTPS in production.
+- **MFA** uses an authenticator app (TOTP) or a passkey (WebAuthn).
+- **Permissions** come from the roles of the user: `MANAGE_USERS`, `MANAGE_PEDAGO`, `MANAGE_EXAMS` and `MANAGE_IMPORT_EXPORT`.
+- **Rate limits** protect the login, the MFA verification and the public upload.
+- **The Meilisearch key** never leaves the server.
+
+## Backups
+
+A backup is an archive containing the files and the content of the database. Restoring one replaces the exams and the course structure, then rebuilds the search index. Accounts, roles and passkeys are not restored.
+
+Archives contain password hashes and MFA secrets, so they must stay private.
+
+## Structure
+
+```
+├── app.ts         # Entry point
+├── config/        # Environment variables
+├── routes/        # Paths and their access rules
+├── controllers/   # Request handling
+├── middlewares/   # Authentication, permissions, uploads
+├── lib/           # Database, search index, backups, MFA, rate limits
+├── utils/         # Helpers
+└── prisma/        # Database schema, migrations and default content
 ```
 
-### Variables d'environnement
-
-Copiez `.env.example` vers `.env` et ajustez les valeurs selon votre environnement.
-
-## Scripts disponibles
-
-- `npm run dev` : Lance le serveur en mode développement avec hot-reload
-- `npm run build` : Compile le TypeScript en JavaScript dans le dossier `dist/`
-- `npm start` : Lance le serveur en production (nécessite un build préalable)
-
-## Docker
-
-### Développement
-
-Le Dockerfile de développement (`Dockerfile.dev`) :
-
-- Installe ts-node et nodemon globalement
-- Monte le code source via volume pour le hot-reload
-- Exécute `npm run dev` pour démarrer avec nodemon
-
-### Production
-
-Le Dockerfile de production (`Dockerfile`) :
-
-- Compile le TypeScript en JavaScript
-- N'installe que les dépendances de production après le build
-- Exécute le code compilé avec Node.js
-
-### Ajout d'une nouvelle dépendance
-
-Quand vous ajoutez une nouvelle library :
-
-1. **En local** :
-
-   ```bash
-   npm install nouvelle-library
-   # ou pour une dev dependency
-   npm install --save-dev nouvelle-library
-   ```
-
-2. **Reconstruire les images Docker** :
-
-   ```bash
-   # Pour le développement
-   docker compose -f docker-compose.dev.yml up --build
-
-   # Pour la production
-   docker compose up --build
-   ```
-
-Le cache de Docker détectera le changement dans `package.json` et réinstallera les dépendances.
-
-### Optimisation du cache Docker
-
-Les Dockerfiles sont optimisés pour utiliser le cache Docker :
-
-- On copie d'abord `package*.json` et `tsconfig.json`
-- On installe les dépendances
-- On copie ensuite le code source
-
-Ainsi, si seul le code change, Docker réutilise les dépendances en cache. Si `package.json` change, Docker réinstalle les dépendances.
-
-## Types TypeScript
-
-Les types pour Express et Node.js sont installés en tant que devDependencies :
-
-- `@types/express`
-- `@types/node`
+The environment variables are described in the [main README](../../README.md#configuration).

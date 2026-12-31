@@ -29,12 +29,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { MEILI_HOST, MEILI_API_KEY } from "@/config/env";
+import { MEILI_HOST } from "@/config/env";
 import { getIconByName } from "@/config/icons";
 
 const client = new MeiliSearch({
   host: MEILI_HOST,
-  apiKey: MEILI_API_KEY,
 });
 
 // Added strictly typed nested major to avoid using 'any'
