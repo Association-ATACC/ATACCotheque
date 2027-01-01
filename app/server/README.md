@@ -42,7 +42,8 @@ already in JPEG are left untouched.
 
 Before that, they are rebuilt with only the visible content of their pages
 (`lib/pdfSanitizer.ts`): JavaScript, actions, forms and attached files are
-removed. Drawings, highlights, notes and links to websites are kept.
+removed. Drawings, highlights, notes, links to websites and links between
+pages are kept.
 
 ## Security
 

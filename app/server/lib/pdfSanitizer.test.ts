@@ -131,6 +131,66 @@ test("removes scripts, actions and files, and keeps the content", async () => {
   assert.deepEqual(sanitized.getPage(0).getSize(), { width: 400, height: 300 });
 });
 
+test("keeps the links between pages", async () => {
+  const pdf = await PDFDocument.create();
+  const { context, catalog } = pdf;
+  const pages = [pdf.addPage(), pdf.addPage(), pdf.addPage()];
+  const link = (content: Record<string, any>) =>
+    context.register(
+      context.obj({ Subtype: "Link", Rect: [0, 0, 9, 9], ...content }),
+    );
+
+  // Names are in a tree, which refers to itself here
+  const tree = context.obj({
+    Names: [PDFString.of("last"), { D: [pages[2].ref, "XYZ", 10, null, 0] }],
+  });
+  const treeRef = context.register(tree);
+  tree.set(PDFName.of("Kids"), context.obj([treeRef]));
+  catalog.set(PDFName.of("Names"), context.obj({ Dests: treeRef }));
+  catalog.set(PDFName.of("Dests"), context.obj({ old: [pages[1].ref, "Fit"] }));
+
+  const shared = link({ Dest: PDFString.of("last") });
+  const annotations = [
+    [
+      shared,
+      link({ Dest: "old" }),
+      link({
+        A: {
+          S: "GoTo",
+          D: [pages[1].ref, "FitH", 50],
+          Next: { S: "JavaScript", JS: PDFString.of("EVIL_NEXT") },
+        },
+      }),
+      link({ Dest: PDFString.of("unknown") }),
+    ],
+    [shared],
+  ];
+  annotations.forEach((items, index) =>
+    pages[index].node.set(PDFName.of("Annots"), context.obj(items)),
+  );
+
+  const sanitized = await PDFDocument.load(await sanitizePdf(await pdf.save()));
+  const refs = sanitized.getPages().map((page) => page.ref.toString());
+  const destinations = sanitized.getPages().map(({ node }) =>
+    (node.Annots()?.asArray() ?? []).map((item) => {
+      const [page, ...view] = sanitized.context
+        .lookup(item, PDFDict)
+        .lookup(PDFName.of("Dest"), PDFArray)
+        .asArray()
+        .map(String);
+      return [refs.indexOf(page), ...view];
+    }),
+  );
+
+  const last = [2, "/XYZ", "10", "null", "0"];
+  assert.deepEqual(destinations, [
+    [last, [1, "/Fit"], [1, "/FitH", "50"]],
+    [last],
+    [],
+  ]);
+  assert.doesNotMatch(readEverything(sanitized), DANGEROUS);
+});
+
 test("rejects a PDF with too many pages", async () => {
   const pdf = await PDFDocument.create();
   for (let page = 0; page < 501; page++) pdf.addPage();

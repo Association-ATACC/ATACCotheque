@@ -6,6 +6,10 @@ import {
   PDFName,
   PDFString,
 } from "pdf-lib";
+import {
+  createDestinationReader,
+  type Destination,
+} from "./pdfDestinations.js";
 
 const MAX_PAGES = 500;
 
@@ -98,15 +102,27 @@ const readWebLink = (annotation: PDFDict): string | undefined => {
   }
 };
 
-/** Returns whether the annotation can be kept. */
-const sanitizeAnnotation = (annotation: unknown): annotation is PDFDict => {
-  if (!(annotation instanceof PDFDict)) return false;
+type SanitizedAnnotation = {
+  annotation: PDFDict;
+  /** Set once the pages are copied, as it refers to one of them. */
+  destination?: Destination;
+};
+
+/** Returns undefined when the annotation cannot be kept. */
+const sanitizeAnnotation = (
+  annotation: unknown,
+  readDestination: (link: PDFDict) => Destination | undefined,
+): SanitizedAnnotation | undefined => {
+  if (!(annotation instanceof PDFDict)) return undefined;
 
   const subtype = nameOf(annotation.lookup(PDFName.of("Subtype")));
-  if (!subtype || !ALLOWED_ANNOTATIONS.has(subtype)) return false;
+  if (!subtype || !ALLOWED_ANNOTATIONS.has(subtype)) return undefined;
 
-  const webLink = subtype === "Link" ? readWebLink(annotation) : undefined;
-  if (subtype === "Link" && !webLink) return false;
+  const isLink = subtype === "Link";
+  const webLink = isLink ? readWebLink(annotation) : undefined;
+  const destination =
+    isLink && !webLink ? readDestination(annotation) : undefined;
+  if (isLink && !webLink && !destination) return undefined;
 
   keepOnly(annotation, ALLOWED_ANNOTATION_KEYS);
   if (subtype === "Widget") {
@@ -119,12 +135,12 @@ const sanitizeAnnotation = (annotation: unknown): annotation is PDFDict => {
       annotation.context.obj({ S: "URI", URI: PDFString.of(webLink) }),
     );
   }
-  return true;
+  return { annotation, destination };
 };
 
 /**
  * Rebuilds a PDF with only the visible content of its pages: no JavaScript, no
- * action other than links to websites, no attached file.
+ * attached file, and no action other than links to websites and to pages.
  */
 export const sanitizePdf = async (
   pdf: Uint8Array,
@@ -135,26 +151,56 @@ export const sanitizePdf = async (
     throw new Error("PDF trop volumineux");
   }
 
-  // Cleaned before the copy, which takes everything the pages refer to.
-  for (const { node } of original.getPages()) {
-    const annotations = node.lookup(PDFName.of("Annots"));
-    const keptAnnotations =
-      annotations instanceof PDFArray
-        ? annotations
-            .asArray()
-            .map((item) => original.context.lookup(item))
-            .filter(sanitizeAnnotation)
-        : [];
+  const originalPages = original.getPages();
+  const readDestination = createDestinationReader(original);
 
-    keepOnly(node, ALLOWED_PAGE_KEYS);
-    if (keptAnnotations.length > 0) {
-      node.set(PDFName.of("Annots"), original.context.obj(keptAnnotations));
+  // An annotation can be used by several pages, and is only readable once.
+  const alreadySanitized = new Map<unknown, SanitizedAnnotation | undefined>();
+  const sanitizeOnce = (annotation: unknown) => {
+    if (!alreadySanitized.has(annotation)) {
+      alreadySanitized.set(
+        annotation,
+        sanitizeAnnotation(annotation, readDestination),
+      );
     }
-  }
+    return alreadySanitized.get(annotation);
+  };
+
+  // Cleaned before the copy, which takes everything the pages refer to.
+  const annotationsByPage = originalPages.map(({ node }) => {
+    const annotations = node.lookup(PDFName.of("Annots"));
+    if (!(annotations instanceof PDFArray)) return [];
+    return annotations
+      .asArray()
+      .map((item) => sanitizeOnce(original.context.lookup(item)))
+      .filter((item) => item !== undefined);
+  });
+  originalPages.forEach(({ node }, index) => {
+    keepOnly(node, ALLOWED_PAGE_KEYS);
+    const annotations = annotationsByPage[index].map((item) => item.annotation);
+    if (annotations.length > 0) {
+      node.set(PDFName.of("Annots"), original.context.obj(annotations));
+    }
+  });
 
   const sanitized = await PDFDocument.create();
   const pages = await sanitized.copyPages(original, original.getPageIndices());
   pages.forEach((page) => sanitized.addPage(page));
+
+  pages.forEach(({ node }, index) => {
+    const copies = node.lookup(PDFName.of("Annots"));
+    if (!(copies instanceof PDFArray)) return;
+    annotationsByPage[index].forEach(({ destination }, position) => {
+      const copy = copies.lookup(position);
+      if (!destination || !(copy instanceof PDFDict)) return;
+      const { pageIndex, view, coordinates } = destination;
+      copy.set(
+        PDFName.of("Dest"),
+        sanitized.context.obj([pages[pageIndex].ref, view, ...coordinates]),
+      );
+    });
+  });
+
   configure?.(sanitized, original);
   return sanitized.save();
 };
