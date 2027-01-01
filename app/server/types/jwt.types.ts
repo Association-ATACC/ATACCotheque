@@ -1,3 +1,4 @@
+import type { Session } from "@prisma/client";
 import { JwtPayload } from "jsonwebtoken";
 
 /**
@@ -14,15 +15,13 @@ export interface PreAuthJwtPayload extends JwtPayload {
 /**
  * Token émis après validation complète : passkey, ou mot de passe + 2FA (ou
  * mot de passe seul tant que l'onboarding n'est pas terminé).
- * Seul token accepté par verifyToken sur les routes protégées.
+ * Seul token accepté par verifyToken sur les routes protégées, tant que la
+ * session qu'il désigne est ouverte en base.
  */
 export interface SessionJwtPayload extends JwtPayload {
   type: "session";
-  userId: string;
-  username: string;
-  /** Time of the login, in seconds. Missing from the oldest sessions. */
-  authTime?: number;
-  onboardingComplete: boolean;
+  /** Missing from the tokens issued before the sessions were stored. */
+  sessionId?: string;
 }
 
 /**
@@ -34,6 +33,6 @@ export type AppJwtPayload = PreAuthJwtPayload | SessionJwtPayload;
 declare module "express-serve-static-core" {
   interface Request {
     userId?: string;
-    jwtPayload?: SessionJwtPayload;
+    session?: Session;
   }
 }

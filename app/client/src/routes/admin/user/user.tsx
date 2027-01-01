@@ -210,7 +210,7 @@ export function User() {
         onOpenChange={(open) => !open && setUserToResetAuth(null)}
         onConfirm={confirmResetAuth}
         title="Réinitialiser les passkeys et la 2FA ?"
-        description={`Toutes les passkeys et la 2FA de ${userToResetAuth?.username ?? ""} seront supprimées. Son mot de passe ne change pas.`}
+        description={`Toutes les passkeys et la 2FA de ${userToResetAuth?.username ?? ""} seront supprimées, et ses sessions déconnectées. Son mot de passe ne change pas.`}
       />
     </div>
   );

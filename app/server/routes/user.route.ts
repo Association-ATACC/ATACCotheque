@@ -57,6 +57,6 @@ router.post(
 );
 router.post("/login", loginLimiter, loginUser);
 router.post("/logout", logoutUser);
-router.get("/verify", verifyUser);
+router.get("/verify", verifyToken, verifyUser);
 
 export default router;

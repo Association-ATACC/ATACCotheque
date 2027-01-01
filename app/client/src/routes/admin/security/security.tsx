@@ -301,7 +301,8 @@ export function Security() {
           <DialogHeader>
             <DialogTitle>Modifier le mot de passe</DialogTitle>
             <DialogDescription>
-              Vos passkeys et votre 2FA ne changent pas.
+              Vos autres sessions seront déconnectées. Vos passkeys et votre 2FA
+              ne changent pas.
             </DialogDescription>
           </DialogHeader>
           <PasswordForm

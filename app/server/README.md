@@ -18,6 +18,7 @@ The API is mounted under `API_PREFIX`, which is `/api` in production.
 | `/api/user/mfa`                                             | 2FA code, after the password                    |
 | `/api/auth/passkey`                                         | Login with a passkey                            |
 | `/api/auth-methods`                                         | Password, passkeys and 2FA of the current user  |
+| `/api/sessions`                                             | Open sessions of the current user               |
 | `/api/onboarding`                                           | Progress of the first login                     |
 | `/api/role`                                                 | Roles and their permissions                     |
 | `/api/major`, `/level`, `/parcours`, `/course`, `/examType` | Course structure                                |
@@ -68,8 +69,11 @@ username does the same.
 
 ## Security
 
-- **Sessions** are signed tokens in `HttpOnly`, `SameSite=Strict` cookies,
-  sent only over HTTPS in production.
+- **Sessions** are stored in the database, and identified by a signed token in
+  an `HttpOnly`, `SameSite=Strict` cookie, sent only over HTTPS in production.
+  They end after 2 hours without activity, and after 7 days in any case. Users
+  can close them on `/admin/sessions`. A new password or a reset by an
+  administrator closes them too, except the one making the change.
 - **Permissions** come from the roles of the user: `MANAGE_USERS`,
   `MANAGE_PEDAGO`, `MANAGE_EXAMS` and `MANAGE_IMPORT_EXPORT`.
 - **Rate limits** protect the login, the 2FA code and the public upload.

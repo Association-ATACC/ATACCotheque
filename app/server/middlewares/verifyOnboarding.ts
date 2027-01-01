@@ -8,14 +8,7 @@ export const verifyOnboardingCompleted = async (
   next: NextFunction,
 ) => {
   try {
-    const jwtPayload = req.jwtPayload;
-
-    // Si le payload JWT indique que l'onboarding est terminé, on autorise l'accès
-    if (jwtPayload?.onboardingComplete === true) {
-      return next();
-    }
-
-    // Sinon, on vérifie les étapes d'onboarding restantes pour l'utilisateur
+    // Vérifier les étapes d'onboarding restantes pour l'utilisateur
     const user = await prisma.user.findUnique({
       where: { id: req.userId },
       select: accountSelect,

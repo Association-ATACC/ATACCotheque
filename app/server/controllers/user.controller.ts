@@ -1,15 +1,19 @@
 import { Request, Response } from "express";
 import prisma from "../lib/prisma.js";
 import bcrypt from "bcryptjs";
-import jwt, { JwtPayload } from "jsonwebtoken";
-import { JWT_SECRET } from "../config/env.js";
 import { cookieOptions, preAuthCookieOptions } from "../utils/cookieOptions.js";
 import {
   getPaginationParams,
   createPaginationResponse,
   getSkip,
 } from "../utils/pagination.js";
-import { generatePreAuthToken, openSession } from "../utils/jwtHelper.js";
+import { generatePreAuthToken } from "../utils/jwtHelper.js";
+import {
+  closeOtherSessions,
+  getSessionUser,
+  openSession,
+  findOpenSession,
+} from "../lib/sessions.js";
 import {
   accountSelect,
   hasPasskey,
@@ -312,11 +316,11 @@ export const loginUser = async (req: Request<{}, {}, IUser>, res: Response) => {
     });
   }
 
-  return res.status(200).json(await openSession(res, user.id));
+  return res.status(200).json(await openSession(req, res, user.id));
 };
 
 /**
- * Déconnecte l'utilisateur en supprimant le cookie JWT
+ * Déconnecte l'utilisateur en fermant sa session
  *
  * @param req - Objet Request Express
  * @param res - Objet Response Express
@@ -325,78 +329,24 @@ export const loginUser = async (req: Request<{}, {}, IUser>, res: Response) => {
  * @example
  * POST /api/users/logout
  */
-export const logoutUser = (req: Request, res: Response) => {
+export const logoutUser = async (req: Request, res: Response) => {
+  const session = await findOpenSession(req);
+  if (session) {
+    await prisma.session.deleteMany({ where: { id: session.id } });
+  }
   res.clearCookie("jwt", cookieOptions);
   res.clearCookie("pre_auth_jwt", preAuthCookieOptions);
   res.status(200).json({ message: "Déconnexion réussie" });
 };
 
 /**
- * Vérifie la validité de la session utilisateur via le JWT cookie
- * Renouvelle automatiquement le cookie si la session est valide
- *
- * @param req - Objet Request Express avec cookie JWT
- * @param res - Objet Response Express
- * @returns Réponse JSON avec :
- *   - username: Nom d'utilisateur si session valide (200) + cookie renouvelé
- *   - error: Message d'erreur si non autorisé (401) ou session invalide (403)
- * @throws {401} Si aucun token n'est fourni
- * @throws {403} Si le token est invalide ou malformé
+ * Retourne l'utilisateur de la session ouverte, vérifiée par verifyToken
  *
  * @example
  * GET /api/users/verify
  */
 export const verifyUser = async (req: Request, res: Response) => {
-  const token = req.cookies?.jwt;
-
-  if (!token) {
-    return res.status(401).json({ error: "Accès non autorisé" });
-  }
-
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
-    if (typeof decoded !== "object" || !decoded.userId) {
-      return res.status(403).json({ error: "Session invalide" });
-    }
-
-    // Récupérer l'utilisateur complet avec ses rôles et permissions
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      include: {
-        userRoles: {
-          include: {
-            role: {
-              select: {
-                id: true,
-                name: true,
-                color: true,
-                permissions: true,
-              },
-            },
-          },
-        },
-        _count: accountSelect._count,
-      },
-    });
-
-    if (!user) {
-      res.clearCookie("jwt", cookieOptions);
-      return res.status(401).json({ error: "Utilisateur non trouvé" });
-    }
-
-    res.cookie("jwt", token, cookieOptions);
-
-    const sanitizedUser: SessionUserResponse = {
-      id: user.id,
-      username: user.username,
-      roles: user.userRoles.map((ur) => ur.role),
-      requiredOnboarding: needsOnboarding(user),
-    };
-    res.status(200).json(sanitizedUser);
-  } catch (error) {
-    res.clearCookie("jwt", cookieOptions);
-    res.status(401).json({ error: "Session invalide" });
-  }
+  return res.status(200).json(await getSessionUser(req.userId as string));
 };
 
 /**
@@ -503,6 +453,10 @@ export const updateUser = async (
     // Les passkeys et la 2FA portent l'ancien nom : elles sont à recréer
     const user = await prisma.$transaction(async (tx) => {
       if (usernameChanged) await removeAllAuthMethods(tx, userId);
+      // Les accès changent : les sessions ouvertes avec les anciens se ferment
+      if (usernameChanged || password) {
+        await closeOtherSessions(tx, userId, req.session?.id);
+      }
       return tx.user.update({
         where: { id: userId },
         data: updateData,

@@ -21,6 +21,7 @@ the [server](../server/README.md) serves in production.
 | `/onboarding`          | First login: new password, passkey or 2FA   | New accounts           |
 | `/admin/dashboard`     | Overview                                    | Logged-in users        |
 | `/admin/security`      | Manage one's own password, passkeys and 2FA | Logged-in users        |
+| `/admin/sessions`      | See and close one's own sessions            | Logged-in users        |
 | `/admin/exams`         | List of all the exams                       | `MANAGE_EXAMS`         |
 | `/admin/validExam`     | Validate the submitted exams                | `MANAGE_EXAMS`         |
 | `/admin/manageExam`    | Edit an exam                                | `MANAGE_EXAMS`         |

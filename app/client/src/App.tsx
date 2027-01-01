@@ -23,6 +23,7 @@ import { Pedago } from "./routes/admin/pedago/pedago.tsx";
 import Dashboard from "./routes/admin/dashboard/dashboard.tsx";
 import { NavbarLayout } from "./components/navbar.tsx";
 import { Contact } from "./routes/contact.tsx";
+import { Sessions } from "./routes/admin/sessions/sessions.tsx";
 import { Security } from "./routes/admin/security/security.tsx";
 import { ImportExport } from "./routes/admin/importExport/importExport.tsx";
 
@@ -65,6 +66,7 @@ function App() {
 
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="security" element={<Security />} />
+          <Route path="sessions" element={<Sessions />} />
 
           {/* Routes protégées par permissions */}
           <Route

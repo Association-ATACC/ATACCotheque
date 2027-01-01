@@ -2,12 +2,15 @@
 import { CookieOptions } from "express";
 import { API_PREFIX, IS_PRODUCTION } from "../config/env.js";
 
-/** Cookie de session complet — valable 2h. */
+/** A session ends after this time without any request. */
+export const SESSION_IDLE_MS = 2 * 60 * 60 * 1000; // 2h
+
+/** Cookie de session complet, renouvelé à chaque requête. */
 export const cookieOptions: CookieOptions = {
   httpOnly: true,
   secure: IS_PRODUCTION,
   sameSite: "strict",
-  maxAge: 2 * 60 * 60 * 1000, // 2h
+  maxAge: SESSION_IDLE_MS,
   path: `${API_PREFIX}/`,
 };
 

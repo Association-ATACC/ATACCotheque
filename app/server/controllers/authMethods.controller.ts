@@ -20,7 +20,7 @@ import {
 import { changePassword } from "../lib/password.js";
 import prisma from "../lib/prisma.js";
 import { generateBackupCodes, isValidTotp } from "../lib/totp.js";
-import { isRecentLogin, refreshSession } from "../utils/jwtHelper.js";
+import { isRecentLogin } from "../lib/sessions.js";
 
 const RP_NAME = "ATACCothèque";
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
@@ -33,13 +33,6 @@ const LAST_METHOD_ERROR =
 const parseName = (value: unknown): string | null => {
   const name = typeof value === "string" ? value.trim() : "";
   return name && name.length <= MAX_NAME_LENGTH ? name : null;
-};
-
-/** Changes can complete the onboarding, which the session must reflect. */
-const completeOnboarding = async (req: Request, res: Response) => {
-  if (req.jwtPayload && !req.jwtPayload.onboardingComplete) {
-    await refreshSession(res, req.jwtPayload);
-  }
 };
 
 /** GET /auth-methods: how the current user can log in. */
@@ -73,12 +66,13 @@ export const getAuthMethods = async (req: Request, res: Response) => {
       enabledAt: user.totpEnabledAt,
       backupCodesLeft: user.totpBackupCodes.length,
     },
-    recentLogin: isRecentLogin(req.jwtPayload),
+    recentLogin: isRecentLogin(req.session),
   });
 };
 
 /**
- * PUT /auth-methods/password: changes the password, at the first login or later.
+ * PUT /auth-methods/password: changes the password, at the first login or later,
+ * and closes the other sessions.
  * Body: { oldPassword, newPassword }
  */
 export const updatePassword = async (req: Request, res: Response) => {
@@ -87,10 +81,10 @@ export const updatePassword = async (req: Request, res: Response) => {
     req.userId as string,
     oldPassword,
     newPassword,
+    req.session?.id,
   );
   if (error) return res.status(400).json({ error });
 
-  await completeOnboarding(req, res);
   return res.status(200).json({ message: "Mot de passe changé avec succès" });
 };
 
@@ -206,7 +200,6 @@ export const addPasskey = async (req: Request, res: Response) => {
     throw error;
   }
 
-  await completeOnboarding(req, res);
   return res.status(201).json({ message: "Passkey enregistrée" });
 };
 
@@ -309,7 +302,6 @@ export const enableTotp = async (req: Request, res: Response) => {
     },
   });
 
-  await completeOnboarding(req, res);
   return res.status(200).json({ backupCodes });
 };
 

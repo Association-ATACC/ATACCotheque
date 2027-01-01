@@ -9,7 +9,7 @@ import {
 } from "../lib/authMethods.js";
 import { verifySecondFactor } from "../lib/totp.js";
 import { preAuthCookieOptions } from "../utils/cookieOptions.js";
-import { openSession } from "../utils/jwtHelper.js";
+import { closeOtherSessions, openSession } from "../lib/sessions.js";
 import type { PreAuthJwtPayload } from "../types/jwt.types.js";
 
 /**
@@ -57,11 +57,12 @@ export const verifyMfaLogin = async (req: Request, res: Response) => {
   }
 
   res.clearCookie("pre_auth_jwt", preAuthCookieOptions);
-  return res.status(200).json(await openSession(res, preAuth.userId));
+  return res.status(200).json(await openSession(req, res, preAuth.userId));
 };
 
 /**
- * Removes all the passkeys and the 2FA of a user who cannot log in anymore.
+ * Removes all the passkeys and the 2FA of a user who cannot log in anymore, and
+ * closes their sessions.
  * The next login only asks for the password, then for a new method.
  *
  * DELETE /user/:userId/auth-methods
@@ -85,7 +86,10 @@ export const resetAuthMethods = async (
       .json({ error: "Cet utilisateur n'a ni passkey ni 2FA." });
   }
 
-  await prisma.$transaction((tx) => removeAllAuthMethods(tx, userId));
+  await prisma.$transaction(async (tx) => {
+    await removeAllAuthMethods(tx, userId);
+    await closeOtherSessions(tx, userId, req.session?.id);
+  });
   return res
     .status(200)
     .json({ message: "Passkeys et 2FA réinitialisées avec succès." });

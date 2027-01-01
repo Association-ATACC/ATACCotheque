@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { accountSelect, hasAuthMethod } from "../lib/authMethods.js";
 import prisma from "../lib/prisma.js";
-import { isRecentLogin } from "../utils/jwtHelper.js";
+import { isRecentLogin } from "../lib/sessions.js";
 
 /**
  * Requires a login in the last minutes. Otherwise, a few seconds on a computer
@@ -14,7 +14,7 @@ export const verifyRecentLogin = async (
   res: Response,
   next: NextFunction,
 ) => {
-  if (isRecentLogin(req.jwtPayload)) return next();
+  if (isRecentLogin(req.session)) return next();
 
   const account = await prisma.user.findUnique({
     where: { id: req.userId },

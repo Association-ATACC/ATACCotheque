@@ -10,7 +10,7 @@ import {
   WEBAUTHN_ORIGIN as ORIGIN,
   WEBAUTHN_RP_ID as RP_ID,
 } from "../config/env.js";
-import { openSession } from "../utils/jwtHelper.js";
+import { openSession } from "../lib/sessions.js";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -136,5 +136,5 @@ export const verifyPasskeyLogin = async (req: Request, res: Response) => {
   });
 
   // 5. Ouvrir la session : une passkey suffit, sans mot de passe ni 2FA
-  return res.status(200).json(await openSession(res, credential.userId));
+  return res.status(200).json(await openSession(req, res, credential.userId));
 };

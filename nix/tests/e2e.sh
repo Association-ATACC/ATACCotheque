@@ -89,6 +89,15 @@ expect_status 400 --request PUT --json '{"oldPassword":"wrong","newPassword":"an
 # The last way to log in cannot be removed
 expect_status 409 --request DELETE "$api/auth-methods/totp"
 
+step "sessions"
+get /sessions | jq -e 'length == 1 and .[0].current' >/dev/null || fail "the logout did not close the first session"
+cp "$cookies" "$work_dir/closed"
+send DELETE /sessions '{}' >/dev/null
+expect_status 401 "$api/user/verify"
+expect_status 401 --cookie "$work_dir/closed" "$api/user/verify"
+send POST /user/login "$(jq -n --arg password "$new_password" '{username: "admin", password: $password}')" >/dev/null
+send POST /user/mfa/verify "$(jq -n --arg code "$(totp)" '{code: $code}')" >/dev/null
+
 step "course setup"
 id_of() { get "$1" | jq -er --arg name "$2" 'first(.. | objects | select(.name? == $name) | .id)'; }
 send POST /major '{"name":"Informatique","icon":"Book"}' >/dev/null
