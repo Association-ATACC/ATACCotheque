@@ -2,13 +2,13 @@ import { Request, Response } from "express";
 import prisma from "../lib/prisma.js";
 import fs from "fs";
 import path from "path";
-import { PDFDocument } from "pdf-lib";
 import {
   rebuildExamsIndex,
   removeExamDocument,
   upsertVerifiedExamDocument,
 } from "../lib/searchIndexSync.js";
 import { compressPdfIfPossible } from "../lib/pdfCompression.js";
+import { sanitizePdf } from "../lib/pdfSanitizer.js";
 import { FILES_DIR } from "../config/env.js";
 import { resolveStoredPath, toStoredPath } from "../utils/storedPath.js";
 
@@ -19,23 +19,13 @@ interface MulterRequest extends Request {
 }
 
 async function recreatepdf(pdfBuffer: Buffer): Promise<Uint8Array> {
-  const oldPdf = await PDFDocument.load(pdfBuffer, { ignoreEncryption: true });
-  if (oldPdf.getPageCount() > 500) {
-    throw new Error("PDF trop volumineux");
-  }
-  const newPdf = await PDFDocument.create();
-  const pageIndices = oldPdf.getPageIndices();
+  const sanitized = await sanitizePdf(pdfBuffer, (newPdf, oldPdf) => {
+    newPdf.setTitle("Ataccothèque " + (oldPdf.getTitle() || ""));
+    newPdf.setAuthor(oldPdf.getAuthor() || "");
+    newPdf.setProducer("Générateur Sécurisé ataccothèque");
+  });
 
-  const copiedPages = await newPdf.copyPages(oldPdf, pageIndices);
-  copiedPages.forEach((page) => newPdf.addPage(page));
-
-  const oldTitle = oldPdf.getTitle() || "";
-  const oldAuthor = oldPdf.getAuthor() || "";
-  newPdf.setTitle("Ataccothèque " + oldTitle);
-  newPdf.setAuthor(oldAuthor);
-  newPdf.setProducer("Générateur Sécurisé ataccothèque");
-
-  return compressPdfIfPossible(await newPdf.save());
+  return compressPdfIfPossible(sanitized);
 }
 
 export const uploadAllPastExam = async (req: Request, res: Response) => {

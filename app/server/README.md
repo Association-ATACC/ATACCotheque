@@ -40,6 +40,10 @@ PDFs are compressed when they are submitted:
 JPEG, as some scanners produce pages of 15 MB. Text, drawings and images
 already in JPEG are left untouched.
 
+Before that, they are rebuilt with only the visible content of their pages
+(`lib/pdfSanitizer.ts`): JavaScript, actions, forms and attached files are
+removed. Drawings, highlights, notes and links to websites are kept.
+
 ## Security
 
 - **Sessions** are signed tokens in `HttpOnly`, `SameSite=Strict` cookies,

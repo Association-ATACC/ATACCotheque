@@ -75,6 +75,16 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     runHook postBuild
   '';
 
+  doCheck = true;
+
+  checkPhase = ''
+    runHook preCheck
+
+    bun test
+
+    runHook postCheck
+  '';
+
   installPhase = ''
     runHook preInstall
 

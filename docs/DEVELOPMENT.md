@@ -223,8 +223,9 @@ Then:
 # Anywhere: format TypeScript, CSS, JSON, YAML, Markdown, shell and Nix files
 nix fmt
 
-# In app/server: types
+# In app/server: types and tests
 bunx tsc --noEmit
+bun test
 
 # In app/client: types and production build
 bun run build
