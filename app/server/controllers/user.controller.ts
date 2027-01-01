@@ -251,7 +251,7 @@ export const signupUser = async (
 
 /**
  * Connexion par mot de passe :
- *   - avec la 2FA, le code est demandé ensuite (POST /user/mfa/verify) ;
+ *   - avec la 2FA, le code est demandé ensuite (POST /user/2fa/verify) ;
  *   - sans 2FA mais avec une passkey, elle est refusée : sinon, le mot de
  *     passe seul contournerait la passkey ;
  *   - sans aucun des deux, la session ne donne accès qu'à l'onboarding.
@@ -306,7 +306,7 @@ export const loginUser = async (req: Request<{}, {}, IUser>, res: Response) => {
   if (hasTotp(user)) {
     const preAuthToken = generatePreAuthToken(user.id, user.username);
     res.cookie("pre_auth_jwt", preAuthToken, preAuthCookieOptions);
-    return res.status(200).json({ requiresMfa: true });
+    return res.status(200).json({ requiresTwoFactor: true });
   }
 
   if (hasPasskey(user)) {

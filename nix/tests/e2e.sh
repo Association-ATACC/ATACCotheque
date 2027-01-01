@@ -75,9 +75,9 @@ step "logout, then login with 2FA"
 send POST /user/logout '{}' >/dev/null
 expect_status 401 "$api/user/verify"
 send POST /user/login "$(jq -n --arg password "$new_password" '{username: "admin", password: $password}')" |
-  jq -e .requiresMfa >/dev/null || fail "2FA is not required"
+  jq -e .requiresTwoFactor >/dev/null || fail "2FA is not required"
 expect_status 401 "$api/user/verify"
-send POST /user/mfa/verify "$(jq -n --arg code "$(totp)" '{code: $code}')" >/dev/null
+send POST /user/2fa/verify "$(jq -n --arg code "$(totp)" '{code: $code}')" >/dev/null
 get /user/verify | jq -e '.username == "admin"' >/dev/null || fail "not logged in"
 
 step "passkeys and 2FA"
@@ -96,7 +96,7 @@ send DELETE /sessions '{}' >/dev/null
 expect_status 401 "$api/user/verify"
 expect_status 401 --cookie "$work_dir/closed" "$api/user/verify"
 send POST /user/login "$(jq -n --arg password "$new_password" '{username: "admin", password: $password}')" >/dev/null
-send POST /user/mfa/verify "$(jq -n --arg code "$(totp)" '{code: $code}')" >/dev/null
+send POST /user/2fa/verify "$(jq -n --arg code "$(totp)" '{code: $code}')" >/dev/null
 
 step "course setup"
 id_of() { get "$1" | jq -er --arg name "$2" 'first(.. | objects | select(.name? == $name) | .id)'; }

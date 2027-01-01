@@ -15,7 +15,7 @@ The API is mounted under `API_PREFIX`, which is `/api` in production.
 | ----------------------------------------------------------- | ----------------------------------------------- |
 | `/api/health`                                               | Health check                                    |
 | `/api/user`                                                 | Login, logout and accounts                      |
-| `/api/user/mfa`                                             | 2FA code, after the password                    |
+| `/api/user/2fa`                                             | 2FA code, after the password                    |
 | `/api/auth/passkey`                                         | Login with a passkey                            |
 | `/api/auth-methods`                                         | Password, passkeys and 2FA of the current user  |
 | `/api/sessions`                                             | Open sessions of the current user               |

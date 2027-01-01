@@ -4,7 +4,7 @@ import { JwtPayload } from "jsonwebtoken";
 /**
  * Token émis immédiatement après validation du couple username/password.
  * N'accorde AUCUN accès aux ressources protégées.
- * Valable 5 minutes, consommé lors de la vérification MFA.
+ * Valable 5 minutes, consommé lors de la vérification 2FA.
  */
 export interface PreAuthJwtPayload extends JwtPayload {
   type: "pre-auth";

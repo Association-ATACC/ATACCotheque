@@ -23,7 +23,6 @@ export const verifyRecentLogin = async (
   if (account && !hasAuthMethod(account)) return next();
 
   return res.status(403).json({
-    error:
-      "Reconnectez-vous pour modifier vos passkeys ou votre double authentification.",
+    error: "Reconnectez-vous pour modifier vos passkeys ou votre 2FA.",
   });
 };

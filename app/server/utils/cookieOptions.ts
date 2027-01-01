@@ -15,13 +15,13 @@ export const cookieOptions: CookieOptions = {
 };
 
 /**
- * Cookie pre-auth — émis après validation des credentials, avant MFA.
- * TTL court (5 min), accès restreint au path MFA.
+ * Cookie pre-auth — émis après validation des credentials, avant 2FA.
+ * TTL court (5 min), accès restreint au path 2FA.
  */
 export const preAuthCookieOptions: CookieOptions = {
   httpOnly: true,
   secure: IS_PRODUCTION,
   sameSite: "strict",
   maxAge: 5 * 60 * 1000, // 5 min
-  path: `${API_PREFIX}/user/mfa`,
+  path: `${API_PREFIX}/user/2fa`,
 };

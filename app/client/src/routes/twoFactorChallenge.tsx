@@ -5,7 +5,7 @@ import { TotpChallenge } from "@/components/auth/TotpChallenge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import logo from "/atacc_logo.png";
 
-export function MfaChallenge() {
+export function TwoFactorChallenge() {
   const { state } = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();

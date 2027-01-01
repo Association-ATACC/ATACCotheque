@@ -15,7 +15,7 @@ import { useAuth } from "./contexts/AuthContext.tsx";
 import { Loading } from "./components/loading.tsx";
 import { PERMISSIONS } from "./config/permissions.ts";
 import OnboardingPage from "./routes/onboarding/onboardingPage.tsx";
-import { MfaChallenge } from "./routes/mfaChallenge.tsx";
+import { TwoFactorChallenge } from "./routes/twoFactorChallenge.tsx";
 import { Upload } from "./routes/upload.tsx";
 import { ValidExam } from "./routes/admin/exam/validExam.tsx";
 import { ManageExam } from "./routes/admin/exam/manageExam.tsx";
@@ -57,8 +57,8 @@ function App() {
       {/* Route pour l'onboarding (vérifie l'authentification et la non réalisation de son onboarding pour y accéder) */}
       <Route path="onboarding" element={<OnboardingPage />} />
 
-      {/* MFA challenge route */}
-      <Route path="mfa-challenge" element={<MfaChallenge />} />
+      {/* 2FA challenge route */}
+      <Route path="2fa-challenge" element={<TwoFactorChallenge />} />
 
       <Route element={<ProtectedRoute />}>
         <Route path="admin" element={<SideBar />}>

@@ -43,10 +43,10 @@ export function Login() {
     try {
       const result = await login({ username, password });
 
-      if (result.requiresMfa) {
+      if (result.requiresTwoFactor) {
         // Mot de passe correct : demander le code de la 2FA
         const from = (location.state as { from?: string })?.from || "/admin";
-        navigate("/mfa-challenge", { state: { from } });
+        navigate("/2fa-challenge", { state: { from } });
         return;
       }
 

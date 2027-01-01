@@ -40,20 +40,20 @@ function extractPreAuthPayload(req: Request): PreAuthJwtPayload | null {
  * Vérifie le code de la 2FA, seconde étape de la connexion par mot de passe,
  * puis échange le pre-auth cookie contre un vrai cookie de session.
  *
- * POST /user/mfa/verify
+ * POST /user/2fa/verify
  * Body : { code: string } (code TOTP ou code de secours)
  */
-export const verifyMfaLogin = async (req: Request, res: Response) => {
+export const verifyTwoFactorLogin = async (req: Request, res: Response) => {
   const preAuth = extractPreAuthPayload(req);
   if (!preAuth) {
     res.clearCookie("pre_auth_jwt", preAuthCookieOptions);
     return res
       .status(401)
-      .json({ error: "Session MFA expirée. Reconnectez-vous." });
+      .json({ error: "Session 2FA expirée. Reconnectez-vous." });
   }
 
   if (!(await verifySecondFactor(preAuth.userId, req.body?.code))) {
-    return res.status(401).json({ error: "Code MFA invalide." });
+    return res.status(401).json({ error: "Code 2FA invalide." });
   }
 
   res.clearCookie("pre_auth_jwt", preAuthCookieOptions);

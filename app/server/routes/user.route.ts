@@ -13,7 +13,7 @@ import { verifyPerms } from "../middlewares/verifyPerms.js";
 import { AppPermission } from "@prisma/client";
 import { verifyOnboardingCompleted } from "../middlewares/verifyOnboarding.js";
 import { loginLimiter } from "../lib/rateLimiter.js";
-import { resetAuthMethods } from "../controllers/mfa.controller.js";
+import { resetAuthMethods } from "../controllers/twoFactor.controller.js";
 
 const router = Router();
 

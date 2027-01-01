@@ -17,7 +17,7 @@ the [server](../server/README.md) serves in production.
 | `/upload`              | Submit an exam, published after validation  | Everyone               |
 | `/contact`             | Contact the association                     | Everyone               |
 | `/login`               | Log in with a passkey or a password         | Logged-out users       |
-| `/mfa-challenge`       | 2FA code, after the password                | During login           |
+| `/2fa-challenge`       | 2FA code, after the password                | During login           |
 | `/onboarding`          | First login: new password, passkey or 2FA   | New accounts           |
 | `/admin/dashboard`     | Overview                                    | Logged-in users        |
 | `/admin/security`      | Manage one's own password, passkeys and 2FA | Logged-in users        |

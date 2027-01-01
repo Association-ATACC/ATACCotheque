@@ -37,7 +37,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (
     credentials?: { username: string; password: string } | null,
-  ) => Promise<{ requiresMfa: boolean }>;
+  ) => Promise<{ requiresTwoFactor: boolean }>;
   refreshAuth: () => Promise<{ requiresOnboarding: boolean }>;
   logout: () => Promise<void>;
   forceLogout: () => void;
@@ -101,22 +101,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (
     credentials?: { username: string; password: string } | null,
-  ): Promise<{ requiresMfa: boolean }> => {
+  ): Promise<{ requiresTwoFactor: boolean }> => {
     try {
       const { data } = credentials
         ? await apiRequest.post("/user/login", credentials)
         : await apiRequest.get("/user/verify");
 
-      // Credentials valides mais MFA requis : ne pas encore authentifier
-      if (data?.requiresMfa === true) {
-        return { requiresMfa: true };
+      // Credentials valides mais 2FA requis : ne pas encore authentifier
+      if (data?.requiresTwoFactor === true) {
+        return { requiresTwoFactor: true };
       }
 
       setUser(data);
       setPerms(extractPermissions(data));
       setIsAuthenticated(true);
       setRequiresOnboarding(data.requiredOnboarding ?? false);
-      return { requiresMfa: false };
+      return { requiresTwoFactor: false };
     } catch (err) {
       console.error("Erreur lors de la connexion", err);
       throw err;
@@ -125,7 +125,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   /**
    * Rafraîchit l'état d'authentification depuis le serveur.
-   * Utilisé après la validation MFA pour hydrater le contexte avec le session token.
+   * Utilisé après la validation 2FA pour hydrater le contexte avec le session token.
    */
   const refreshAuth = async (): Promise<{ requiresOnboarding: boolean }> => {
     const { data } = await apiRequest.get("/user/verify");
