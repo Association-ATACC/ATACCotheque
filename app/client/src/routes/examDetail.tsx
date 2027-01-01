@@ -20,15 +20,7 @@ import { API_ENDPOINT } from "@/config/env";
 import { useAuth } from "@/contexts/AuthContext";
 import { PERMISSIONS } from "@/config/permissions";
 import { getIconByName } from "@/config/icons";
-
-// --- Import react-pdf ---
-import { Document, Page, pdfjs } from "react-pdf";
-// Import des styles obligatoires pour react-pdf
-import "react-pdf/dist/Page/AnnotationLayer.css";
-import "react-pdf/dist/Page/TextLayer.css";
-
-// Configuration automatique du Web Worker (indispensable pour les performances)
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+import type { PdfViewer as PdfViewerComponent } from "@/components/pdfViewer";
 
 const STACK_ICON_COLORS = [
   "bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900 dark:text-blue-100 dark:border-blue-700",
@@ -85,25 +77,21 @@ export function ExamDetail() {
   const { perms } = useAuth();
   const canManageAnnales = perms.includes(PERMISSIONS.MANAGE_EXAMS);
 
-  // States pour react-pdf
   const [numPages, setNumPages] = useState<number>();
-  const [containerWidth, setContainerWidth] = useState<number>(800);
+  const [PdfViewer, setPdfViewer] = useState<typeof PdfViewerComponent>();
 
-  const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
-    setNumPages(numPages);
-  };
-
-  // Ajustement dynamique de la largeur du PDF en fonction du conteneur
-  const pdfContainerRef = useCallback((node: HTMLDivElement | null) => {
-    if (node !== null) {
-      setContainerWidth(node.getBoundingClientRect().width);
-    }
+  // react-pdf is heavy: it is only downloaded on this page, at the same time as
+  // the details of the exam. React.lazy is not used because Suspense can keep
+  // its fallback for 300 ms after the component is ready.
+  useEffect(() => {
+    import("@/components/pdfViewer")
+      .then((module) => setPdfViewer(() => module.PdfViewer))
+      .catch(() => setError("Impossible de charger le lecteur de PDF."));
   }, []);
 
   const fetchExam = useCallback(async () => {
     if (!examId) return;
     try {
-      setIsLoading(true);
       const response = await fetch(`${API_ENDPOINT}/pastExam/public/${examId}`);
       if (!response.ok)
         throw new Error("Examen introuvable ou erreur de récupération.");
@@ -378,49 +366,13 @@ export function ExamDetail() {
                 )}
               </div>
 
-              <div
-                className="flex-1 overflow-y-auto custom-scrollbar rounded-lg bg-slate-950 p-4 sm:p-8"
-                ref={pdfContainerRef}
-              >
-                <Document
-                  file={pdfFileUrl}
-                  onLoadSuccess={onDocumentLoadSuccess}
-                  loading={
-                    <div className="flex items-center justify-center h-full w-full py-20">
-                      <Spinner className="h-8 w-8 text-primary" />
-                    </div>
-                  }
-                  error={
-                    <div className="text-center text-destructive py-10">
-                      Impossible de charger le PDF.
-                    </div>
-                  }
-                  className="flex flex-col items-center"
-                >
-                  {Array.from(new Array(numPages), (_, index) => (
-                    <div
-                      key={`page_${index + 1}`}
-                      className="mb-6 shadow-xl rounded-lg overflow-hidden bg-white"
-                    >
-                      <Page
-                        pageNumber={index + 1}
-                        width={
-                          containerWidth
-                            ? Math.min(containerWidth - 32, 800)
-                            : 800
-                        } // Gère le padding et max-width
-                        renderTextLayer={false} // Désactivé pour de meilleures performances (mets true si tu veux que le texte soit sélectionnable)
-                        renderAnnotationLayer={false} // Idem
-                        loading={
-                          <div className="h-200 flex items-center justify-center bg-slate-800/50 animate-pulse">
-                            <Spinner className="h-8 w-8 text-primary/50" />
-                          </div>
-                        }
-                      />
-                    </div>
-                  ))}
-                </Document>
-              </div>
+              {PdfViewer ? (
+                <PdfViewer url={pdfFileUrl} onPageCount={setNumPages} />
+              ) : (
+                <div className="flex-1 flex items-center justify-center rounded-lg bg-slate-950">
+                  <Spinner className="h-8 w-8 text-primary" />
+                </div>
+              )}
             </Card>
           </div>
         </div>

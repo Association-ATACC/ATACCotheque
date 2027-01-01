@@ -2,6 +2,11 @@ FROM oven/bun:1
 
 WORKDIR /app
 
+# Compresses the PDFs
+RUN apt-get update \
+  && apt-get install --yes --no-install-recommends qpdf \
+  && rm -rf /var/lib/apt/lists/*
+
 COPY package.json bun.lock ./
 COPY tsconfig.json ./
 COPY prisma ./prisma

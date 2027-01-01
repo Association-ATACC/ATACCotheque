@@ -25,6 +25,11 @@ RUN bunx prisma generate && bun run build
 FROM oven/bun:1 AS release
 WORKDIR /app
 
+# Compresses the PDFs
+RUN apt-get update \
+  && apt-get install --yes --no-install-recommends qpdf \
+  && rm -rf /var/lib/apt/lists/*
+
 COPY server/package.json server/bun.lock server/prisma.config.ts ./
 COPY server/prisma ./prisma
 # Used by the seed, which runs from its source

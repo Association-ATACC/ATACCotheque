@@ -9,6 +9,7 @@
   openssl,
   prisma-engines_7,
   prisma_7,
+  qpdf,
   writableTmpDirAsHomeHook,
 }:
 let
@@ -32,7 +33,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   nodeModules = fetchBunModules {
     inherit (finalAttrs) pname version;
     inherit root;
-    hash = "sha256-nYHlAKapuGuql+g/Nrbz35Uw6zW2bX9UJ5ECku7ExoQ=";
+    hash = "sha256-6/y2YtjaDwg2ZfK1E30WSKwSCg1orX2v5hVLlLcPJSI=";
   };
 
   nativeBuildInputs = [
@@ -74,6 +75,16 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     runHook postBuild
   '';
 
+  doCheck = true;
+
+  checkPhase = ''
+    runHook preCheck
+
+    bun test
+
+    runHook postCheck
+  '';
+
   installPhase = ''
     runHook preInstall
 
@@ -95,6 +106,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         lib.makeBinPath [
           gnutar
           gzip
+          qpdf
         ]
       }
 

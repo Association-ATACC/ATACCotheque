@@ -114,13 +114,15 @@ const writeRawTableCsv = async (targetDir: string, tableName: string) => {
 
 const copyFilesDirectory = async (destinationRoot: string) => {
   const destination = path.join(destinationRoot, "files");
+  // Created even without files, to keep the archive structure predictable.
+  await fs.mkdir(destination, { recursive: true });
   try {
     await fs.access(FILES_ROOT);
-    await fs.cp(FILES_ROOT, destination, { recursive: true });
-  } catch (error) {
-    // Directory missing: still create the folder to keep archive structure predictable.
-    await fs.mkdir(destination, { recursive: true });
+  } catch {
+    return;
   }
+  // An error must make the backup fail: it would be incomplete.
+  await fs.cp(FILES_ROOT, destination, { recursive: true });
 };
 
 const createTarGz = (sourceDir: string, archivePath: string) => {
@@ -212,8 +214,17 @@ const runExportJob = async (
 
     await copyFilesDirectory(workingDir);
 
+    // Archives are listed from the directory: this one must only get its final
+    // name once it is complete.
     const archivePath = path.join(EXPORT_ROOT, filename);
-    await createTarGz(workingDir, archivePath);
+    const partialPath = `${workingDir}.partial`;
+    try {
+      await createTarGz(workingDir, partialPath);
+      await fs.rename(partialPath, archivePath);
+    } catch (error) {
+      await fs.rm(partialPath, { force: true });
+      throw error;
+    }
 
     const { size } = await fs.stat(archivePath);
 
@@ -237,6 +248,28 @@ const runExportJob = async (
     throw error;
   } finally {
     await fs.rm(workingDir, { recursive: true, force: true });
+  }
+};
+
+/** Cleans up after the backups that a restart of the server has interrupted. */
+export const cleanInterruptedExports = async (): Promise<void> => {
+  await prisma.exportJob.updateMany({
+    where: { status: ExportStatus.RUNNING },
+    data: {
+      status: ExportStatus.FAILED,
+      errorMessage: "Interrompu par un redémarrage du serveur",
+      completedAt: new Date(),
+    },
+  });
+
+  await fs.mkdir(EXPORT_ROOT, { recursive: true });
+  for (const entry of await fs.readdir(EXPORT_ROOT)) {
+    if (/^job_\d+(\.partial)?$/.test(entry)) {
+      await fs.rm(path.join(EXPORT_ROOT, entry), {
+        recursive: true,
+        force: true,
+      });
+    }
   }
 };
 

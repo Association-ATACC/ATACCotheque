@@ -135,6 +135,34 @@ headers=$(curl --silent --fail --head "$api$public_file")
 [[ ${headers,,} == *'content-type: application/pdf'* ]] || fail "wrong content type: $headers"
 expect_status 206 --range 0-3 "$api$public_file"
 
+step "compression of a heavy past exam"
+# One page with an uncompressed image of 1 MB
+{
+  cat <<'PDF'
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 600] /Resources << /XObject << /Scan 4 0 R >> >> >>
+endobj
+4 0 obj
+<< /Type /XObject /Subtype /Image /Width 600 /Height 600 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length 1080000 >>
+stream
+PDF
+  head --bytes 1080000 /dev/zero
+  printf '\nendstream\nendobj\ntrailer\n<< /Root 1 0 R /Size 5 >>\n%%%%EOF\n'
+} >"$work_dir/heavy.pdf"
+heavy_id=$(request --fail-with-body "${exam_fields[@]}" \
+  --form "file=@$work_dir/heavy.pdf;type=application/pdf" "$api/pastExam/upload" | jq -er .data.id)
+request --fail "$api/pastExam/adminFile/$heavy_id" --output "$work_dir/stored.pdf"
+is_pdf "$work_dir/stored.pdf" || fail "the compressed file is not a PDF"
+[[ $(stat --format %s "$work_dir/stored.pdf") -lt 100000 ]] || fail "the upload was not compressed"
+request --fail-with-body --request DELETE "$api/pastExam/$heavy_id" >/dev/null
+
 step "search"
 is_indexed() {
   curl --silent --json '{"q":"compil"}' "$base_url/meili/indexes/exams/search" |
