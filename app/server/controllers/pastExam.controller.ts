@@ -11,6 +11,7 @@ import { compressPdfIfPossible } from "../lib/pdfCompression.js";
 import { sanitizePdf } from "../lib/pdfSanitizer.js";
 import { FILES_DIR } from "../config/env.js";
 import { resolveStoredPath, toStoredPath } from "../utils/storedPath.js";
+import { inlineFile } from "../utils/contentDisposition.js";
 
 interface MulterRequest extends Request {
   files: {
@@ -230,7 +231,7 @@ function sendStoredFile(
     return res.status(403).json({ error: "Accès non autorisé" });
   }
 
-  res.setHeader("Content-Disposition", `inline; filename="${downloadName}"`);
+  res.setHeader("Content-Disposition", inlineFile(downloadName));
   res.sendFile(
     path.relative(FILES_DIR, filePath),
     { root: FILES_DIR },
