@@ -25,7 +25,6 @@ treefmt.withConfig {
       # Generated files
       "*.lock"
       "*/package-lock.json"
-      "app/client/.vite/*"
       "app/server/prisma/migrations/*"
     ];
 
