@@ -1,5 +1,3 @@
-
-
 @import "tailwindcss";
 @import "tw-animate-css";
 @source "./config";
@@ -128,10 +126,10 @@
 @layer utilities {
   /* 1. Define the variables for LIGHT mode (the default) */
   .bg-animated-gradient {
-    --glow-intensity: 15%;      /* How much orange is mixed in */
-    --glow-opacity-base: 0.5;   /* The dimmest the pulse gets */
-    --glow-opacity-peak: 0.8;   /* The brightest the pulse gets */
-    --glow-size: 65%;           /* How far the light spreads */
+    --glow-intensity: 15%; /* How much orange is mixed in */
+    --glow-opacity-base: 0.5; /* The dimmest the pulse gets */
+    --glow-opacity-peak: 0.8; /* The brightest the pulse gets */
+    --glow-size: 65%; /* How far the light spreads */
 
     background-color: var(--background);
     position: relative;
@@ -141,22 +139,23 @@
 
   /* 2. Override those variables for DARK mode */
   .dark .bg-animated-gradient {
-    --glow-intensity: 30%;      /* Usually needs to be lower in dark mode */
-    --glow-opacity-base: 0.4;   
-    --glow-opacity-peak: 0.5;   
-    --glow-size: 70%;           /* Slightly tighter glow in dark mode */
+    --glow-intensity: 30%; /* Usually needs to be lower in dark mode */
+    --glow-opacity-base: 0.4;
+    --glow-opacity-peak: 0.5;
+    --glow-size: 70%; /* Slightly tighter glow in dark mode */
   }
 
   /* 3. The organic movement and soft pulse keyframes */
   @keyframes gentle-wander-pulse {
-    0%, 100% {
+    0%,
+    100% {
       opacity: var(--glow-opacity-base);
       transform: scale(1) translate(0, 0);
     }
     33% {
       opacity: var(--glow-opacity-peak);
       /* Moves slightly right and down, scales up a tiny bit */
-      transform: scale(1.05) translate(2%, 1%); 
+      transform: scale(1.05) translate(2%, 1%);
     }
     66% {
       opacity: var(--glow-opacity-base);
@@ -174,7 +173,7 @@
     left: -10%;
     right: -10%;
     bottom: 0;
-    z-index: -1; 
+    z-index: -1;
     background: radial-gradient(
       circle at 50% 30%,
       color-mix(in oklch, var(--primary) var(--glow-intensity), transparent) 0%,
@@ -201,7 +200,8 @@
   }
 
   @keyframes logo-dance-bounce {
-    0%, 100% {
+    0%,
+    100% {
       /* Position de départ, rotation légère à gauche */
       transform: translateY(0) rotate(-5deg) scale(1);
     }

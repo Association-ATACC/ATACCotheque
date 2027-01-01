@@ -1,0 +1,12 @@
+[build-system]
+requires = ["flit_core"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "mdformat-nixfmt"
+version = "1.0.0"
+description = "Mdformat plugin to format Nix code blocks with nixfmt"
+dependencies = ["mdformat"]
+
+[project.entry-points."mdformat.codeformatter"]
+nix = "mdformat_nixfmt:format_nix"

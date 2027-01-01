@@ -3,13 +3,17 @@ import {
   verifyAuthenticationResponse,
   type AuthenticationResponseJSON,
   type AuthenticatorTransportFuture,
-} from '@simplewebauthn/server';
-import prisma from '../prisma.js';
+} from "@simplewebauthn/server";
+import prisma from "../prisma.js";
 import {
   WEBAUTHN_ORIGIN as ORIGIN,
   WEBAUTHN_RP_ID as RP_ID,
-} from '../../config/env.js';
-import type { MfaStrategy, ChallengeData, MfaVerifyOptions } from './MfaStrategy.js';
+} from "../../config/env.js";
+import type {
+  MfaStrategy,
+  ChallengeData,
+  MfaVerifyOptions,
+} from "./MfaStrategy.js";
 
 // Ces valeurs doivent correspondre exactement à l'origine du frontend.
 
@@ -17,7 +21,7 @@ import type { MfaStrategy, ChallengeData, MfaVerifyOptions } from './MfaStrategy
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 
 export class WebAuthnStrategy implements MfaStrategy {
-  readonly name = 'webauthn';
+  readonly name = "webauthn";
 
   /**
    * Génère les options d'authentification WebAuthn et persiste le challenge
@@ -30,7 +34,9 @@ export class WebAuthnStrategy implements MfaStrategy {
     });
 
     if (credentials.length === 0) {
-      throw new Error('Aucun credential WebAuthn enregistré pour cet utilisateur.');
+      throw new Error(
+        "Aucun credential WebAuthn enregistré pour cet utilisateur.",
+      );
     }
 
     const options = await generateAuthenticationOptions({
@@ -39,7 +45,7 @@ export class WebAuthnStrategy implements MfaStrategy {
         id: c.id,
         transports: c.transports as AuthenticatorTransportFuture[],
       })),
-      userVerification: 'required',
+      userVerification: "required",
     });
 
     // Upsert : écrase le challenge précédent si l'utilisateur avait déjà un challenge actif
@@ -78,26 +84,33 @@ export class WebAuthnStrategy implements MfaStrategy {
     // Récupérer le credential correspondant à la réponse
     const credential = await prisma.webAuthnCredential.findUnique({
       where: { id: response.id },
-      select: { id: true, publicKey: true, counter: true, transports: true, userId: true },
+      select: {
+        id: true,
+        publicKey: true,
+        counter: true,
+        transports: true,
+        userId: true,
+      },
     });
 
     // Le credential doit appartenir à cet utilisateur
     if (!credential || credential.userId !== userId) return false;
 
     try {
-      const { verified, authenticationInfo } = await verifyAuthenticationResponse({
-        response,
-        expectedChallenge: stored.challenge,
-        expectedOrigin: ORIGIN,
-        expectedRPID: RP_ID,
-        credential: {
-          id: credential.id,
-          publicKey: credential.publicKey,
-          counter: Number(credential.counter),
-          transports: credential.transports as AuthenticatorTransportFuture[],
-        },
-        requireUserVerification: true,
-      });
+      const { verified, authenticationInfo } =
+        await verifyAuthenticationResponse({
+          response,
+          expectedChallenge: stored.challenge,
+          expectedOrigin: ORIGIN,
+          expectedRPID: RP_ID,
+          credential: {
+            id: credential.id,
+            publicKey: credential.publicKey,
+            counter: Number(credential.counter),
+            transports: credential.transports as AuthenticatorTransportFuture[],
+          },
+          requireUserVerification: true,
+        });
 
       if (!verified) return false;
 
@@ -125,6 +138,6 @@ export class WebAuthnStrategy implements MfaStrategy {
       where: { id: userId },
       select: { mfaEnabled: true, mfaMethod: true },
     });
-    return user?.mfaEnabled === true && user?.mfaMethod === 'webauthn';
+    return user?.mfaEnabled === true && user?.mfaMethod === "webauthn";
   }
 }

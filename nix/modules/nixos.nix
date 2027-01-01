@@ -256,15 +256,18 @@ in
         message = "services.ataccotheque: set database.url or database.urlFile, or enable database.createLocally.";
       }
       {
-        assertion = cfg.database.createLocally -> cfg.database.urlFile == null;
+        assertion =
+          cfg.database.createLocally -> cfg.database.urlFile == null;
         message = "services.ataccotheque: database.urlFile requires database.createLocally = false.";
       }
       {
-        assertion = cfg.database.createLocally -> cfg.database.user == cfg.user;
+        assertion =
+          cfg.database.createLocally -> cfg.database.user == cfg.user;
         message = "services.ataccotheque: with database.createLocally, database.user must be the same as user (peer authentication).";
       }
       {
-        assertion = cfg.database.createLocally -> cfg.database.name == cfg.database.user;
+        assertion =
+          cfg.database.createLocally -> cfg.database.name == cfg.database.user;
         message = "services.ataccotheque: with database.createLocally, database.name must be the same as database.user (ensureDBOwnership).";
       }
     ];
@@ -279,9 +282,9 @@ in
         MEILI_HOST = cfg.meilisearch.url;
         PORT = toString cfg.port;
       }
-      // lib.optionalAttrs (cfg.database.urlFile == null && cfg.database.url != null) {
-        DATABASE_URL = cfg.database.url;
-      };
+      // lib.optionalAttrs (
+        cfg.database.urlFile == null && cfg.database.url != null
+      ) { DATABASE_URL = cfg.database.url; };
 
       postgresql = mkIf cfg.database.createLocally {
         enable = true;
@@ -301,18 +304,24 @@ in
       };
     };
 
-    networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [ cfg.port ];
+    networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [
+      cfg.port
+    ];
 
-    systemd.tmpfiles.settings.ataccotheque = lib.genAttrs stateDirectories (_: {
-      d = {
-        inherit (cfg) user group;
-        mode = "0750";
-      };
-    });
+    systemd.tmpfiles.settings.ataccotheque =
+      lib.genAttrs stateDirectories
+        (_: {
+          d = {
+            inherit (cfg) user group;
+            mode = "0750";
+          };
+        });
 
     systemd.services.ataccotheque = {
       description = "ATACCothèque";
-      documentation = [ "https://github.com/Association-ATACC/ATACCotheque" ];
+      documentation = [
+        "https://github.com/Association-ATACC/ATACCotheque"
+      ];
       wantedBy = [ "multi-user.target" ];
       wants = [ "network-online.target" ];
       requires = lib.optional cfg.database.createLocally "postgresql.target";
@@ -358,12 +367,16 @@ in
         Restart = "on-failure";
         RestartSec = 5;
 
-        EnvironmentFile = mkIf (cfg.environmentFile != null) cfg.environmentFile;
+        EnvironmentFile = mkIf (
+          cfg.environmentFile != null
+        ) cfg.environmentFile;
         LoadCredential = [
           "jwt_secret:${cfg.jwtSecretFile}"
           "meili_master_key:${cfg.meilisearch.masterKeyFile}"
         ]
-        ++ lib.optional (cfg.database.urlFile != null) "database_url:${cfg.database.urlFile}";
+        ++ lib.optional (
+          cfg.database.urlFile != null
+        ) "database_url:${cfg.database.urlFile}";
 
         # Hardening
         CapabilityBoundingSet = "";
@@ -401,6 +414,8 @@ in
         isSystemUser = true;
       };
     };
-    users.groups = mkIf (cfg.group == "ataccotheque") { ataccotheque = { }; };
+    users.groups = mkIf (cfg.group == "ataccotheque") {
+      ataccotheque = { };
+    };
   };
 }

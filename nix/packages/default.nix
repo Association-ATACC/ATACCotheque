@@ -4,5 +4,7 @@ let
 in
 {
   backend = pkgs.callPackage ./backend.nix { inherit fetchBunModules; };
-  frontend = pkgs.callPackage ./frontend.nix { inherit fetchBunModules; };
+  frontend = pkgs.callPackage ./frontend.nix {
+    inherit fetchBunModules;
+  };
 }

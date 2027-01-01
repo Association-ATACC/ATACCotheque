@@ -1,12 +1,11 @@
-import { JWT_SECRET } from '../config/env.js';
-import jwt from 'jsonwebtoken';
-import { PreAuthJwtPayload, SessionJwtPayload } from '../types/jwt.types.js';
-import prisma from '../lib/prisma.js';
-
+import { JWT_SECRET } from "../config/env.js";
+import jwt from "jsonwebtoken";
+import { PreAuthJwtPayload, SessionJwtPayload } from "../types/jwt.types.js";
+import prisma from "../lib/prisma.js";
 
 export const PRE_AUTH_TTL_SECONDS = 5 * 60; // 5 mins
 
-const SESSION_TTL = '7d'; // 7 jours
+const SESSION_TTL = "7d"; // 7 jours
 
 interface UserForSessionToken {
   id: string;
@@ -17,12 +16,15 @@ interface UserForSessionToken {
 }
 
 /**
- * Génère un pre-auth token (étape 1 du login). N'accorde aucun accès aux 
+ * Génère un pre-auth token (étape 1 du login). N'accorde aucun accès aux
  * ressources protégées. Valable PRE_AUTH_TTL_SECONDS secondes.
  */
-export const generatePreAuthToken = (userId: string, username: string): string => {
+export const generatePreAuthToken = (
+  userId: string,
+  username: string,
+): string => {
   const payload: PreAuthJwtPayload = {
-    type: 'pre-auth',
+    type: "pre-auth",
     userId,
     username,
   };
@@ -35,7 +37,7 @@ export const generatePreAuthToken = (userId: string, username: string): string =
  */
 export const generateSessionToken = (user: UserForSessionToken): string => {
   const payload: SessionJwtPayload = {
-    type: 'session',
+    type: "session",
     userId: user.id,
     username: user.username,
     mfaVerified: true,
@@ -49,7 +51,9 @@ export const generateSessionToken = (user: UserForSessionToken): string => {
 /**
  * Recharge les flags d'onboarding depuis la DB et régénère un session token.
  */
-export const regenerateSessionTokenForUser = async (userId: string): Promise<string> => {
+export const regenerateSessionTokenForUser = async (
+  userId: string,
+): Promise<string> => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -62,7 +66,7 @@ export const regenerateSessionTokenForUser = async (userId: string): Promise<str
   });
 
   if (!user) {
-    throw new Error('Utilisateur non trouvé');
+    throw new Error("Utilisateur non trouvé");
   }
 
   return generateSessionToken(user);

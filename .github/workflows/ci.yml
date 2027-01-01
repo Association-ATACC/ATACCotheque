@@ -41,7 +41,8 @@ jobs:
       matrix:
         # "package" runs the packages against PostgreSQL and Meilisearch,
         # the "nixos-*" checks test the module in virtual machines.
-        check: [package, nixos-local, nixos-remote-database]
+        # "formatting" fails when "nix fmt" would change a file.
+        check: [formatting, package, nixos-local, nixos-remote-database]
         system: [x86_64-linux]
         runner: [ubuntu-latest]
         include:

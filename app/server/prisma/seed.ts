@@ -84,7 +84,9 @@ async function main() {
   const firstStartup = await isFirstStartup();
 
   console.log("🌱 Starting database seed...");
-  console.log(`📊 Environment: ${IS_PRODUCTION ? "production" : "development"}`);
+  console.log(
+    `📊 Environment: ${IS_PRODUCTION ? "production" : "development"}`,
+  );
   console.log(`🔄 First startup detected: ${firstStartup}`);
 
   if (firstStartup || !IS_PRODUCTION) {
@@ -100,9 +102,7 @@ async function main() {
 
     console.log("\n✨ Seed completed successfully!");
   } else {
-    console.log(
-      "⏭️  Skipping seed - database already initialized",
-    );
+    console.log("⏭️  Skipping seed - database already initialized");
   }
 }
 

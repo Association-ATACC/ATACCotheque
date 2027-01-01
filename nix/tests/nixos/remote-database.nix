@@ -3,54 +3,52 @@
   name = "ataccotheque-remote-database";
 
   nodes = {
-    database =
-      { pkgs, ... }:
-      {
-        networking.firewall.allowedTCPPorts = [ 5432 ];
+    database = { pkgs, ... }: {
+      networking.firewall.allowedTCPPorts = [ 5432 ];
 
-        services.postgresql = {
-          enable = true;
-          enableTCPIP = true;
-          authentication = "host exams exams all scram-sha-256";
-          initialScript = pkgs.writeText "init.sql" ''
-            CREATE ROLE exams LOGIN PASSWORD 'p@ss/word';
-            CREATE DATABASE exams OWNER exams;
-          '';
+      services.postgresql = {
+        enable = true;
+        enableTCPIP = true;
+        authentication = "host exams exams all scram-sha-256";
+        initialScript = pkgs.writeText "init.sql" ''
+          CREATE ROLE exams LOGIN PASSWORD 'p@ss/word';
+          CREATE DATABASE exams OWNER exams;
+        '';
+      };
+    };
+
+    server = { config, ... }: {
+      virtualisation.memorySize = 2048;
+
+      environment.etc = {
+        "secrets/database-url".text =
+          "postgresql://exams:p%40ss%2Fword@database:5432/exams";
+        "secrets/jwt".text = "not-a-secret";
+        "secrets/meilisearch".text = "not-a-secret-master-key";
+      };
+
+      services.ataccotheque = {
+        enable = true;
+        domain = "localhost";
+        port = 8099;
+        filesDir = "/srv/exams/files";
+        exportDir = "/srv/exams/export";
+        jwtSecretFile = "/etc/secrets/jwt";
+        meilisearch.masterKeyFile = "/etc/secrets/meilisearch";
+        database = {
+          createLocally = false;
+          urlFile = "/etc/secrets/database-url";
         };
       };
 
-    server =
-      { config, ... }:
-      {
-        virtualisation.memorySize = 2048;
-
-        environment.etc = {
-          "secrets/database-url".text = "postgresql://exams:p%40ss%2Fword@database:5432/exams";
-          "secrets/jwt".text = "not-a-secret";
-          "secrets/meilisearch".text = "not-a-secret-master-key";
-        };
-
-        services.ataccotheque = {
-          enable = true;
-          domain = "localhost";
-          port = 8099;
-          filesDir = "/srv/exams/files";
-          exportDir = "/srv/exams/export";
-          jwtSecretFile = "/etc/secrets/jwt";
-          meilisearch.masterKeyFile = "/etc/secrets/meilisearch";
-          database = {
-            createLocally = false;
-            urlFile = "/etc/secrets/database-url";
-          };
-        };
-
-        assertions = [
-          {
-            assertion = !config.services.postgresql.enable && !config.services.nginx.enable;
-            message = "PostgreSQL and nginx must not be enabled on the server.";
-          }
-        ];
-      };
+      assertions = [
+        {
+          assertion =
+            !config.services.postgresql.enable && !config.services.nginx.enable;
+          message = "PostgreSQL and nginx must not be enabled on the server.";
+        }
+      ];
+    };
   };
 
   testScript = ''

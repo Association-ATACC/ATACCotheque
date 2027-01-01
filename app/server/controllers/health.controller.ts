@@ -1,5 +1,4 @@
-import { Request, Response } from 'express';
-
+import { Request, Response } from "express";
 
 interface HealthCheckResponse {
   status: string;
@@ -9,9 +8,9 @@ interface HealthCheckResponse {
 
 export const checkHealth = (req: Request, res: Response) => {
   const response: HealthCheckResponse = {
-    status: 'ok',
+    status: "ok",
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
   };
   res.json(response);
-}
+};

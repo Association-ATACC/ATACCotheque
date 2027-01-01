@@ -1,30 +1,30 @@
-import { useState, useCallback, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { usePaginatedData } from '@/hooks/usePaginatedData';
-import { DataTableServer } from '@/components/dataTable/dataTableServer';
-import { createColumnsExam, type Exam } from './columnsExam';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DeleteConfirmDialog } from '@/components/deleteConfirmDialog';
-import { apiRequest, getRequestMessage } from '@/services/api';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { useState, useCallback, useMemo, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { usePaginatedData } from "@/hooks/usePaginatedData";
+import { DataTableServer } from "@/components/dataTable/dataTableServer";
+import { createColumnsExam, type Exam } from "./columnsExam";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DeleteConfirmDialog } from "@/components/deleteConfirmDialog";
+import { apiRequest, getRequestMessage } from "@/services/api";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Download, Trash2 } from 'lucide-react';
+} from "@/components/ui/select";
+import { Download, Trash2 } from "lucide-react";
 
 export function ExamIndex() {
   const navigate = useNavigate();
   const [examToDelete, setExamToDelete] = useState<Exam | null>(null);
   const [selectedRows, setSelectedRows] = useState<Exam[]>([]);
-  const [filterMajor, setFilterMajor] = useState('');
-  const [filterType, setFilterType] = useState('');
-  const [filterLevel, setFilterLevel] = useState('');
-  const [filterYear, setFilterYear] = useState('');
+  const [filterMajor, setFilterMajor] = useState("");
+  const [filterType, setFilterType] = useState("");
+  const [filterLevel, setFilterLevel] = useState("");
+  const [filterYear, setFilterYear] = useState("");
   const [filterOptions, setFilterOptions] = useState<{
     majors: string[];
     types: string[];
@@ -44,24 +44,24 @@ export function ExamIndex() {
       type: filterType,
       year: filterYear,
     }),
-    [filterMajor, filterLevel, filterType, filterYear]
+    [filterMajor, filterLevel, filterType, filterYear],
   );
 
-  const { 
-    data: exams, 
-    pagination, 
-    isLoading, 
+  const {
+    data: exams,
+    pagination,
+    isLoading,
     search,
     sortBy,
     sortOrder,
-    handlePageChange, 
-    handlePageSizeChange, 
-    handleSearchChange, 
+    handlePageChange,
+    handlePageSizeChange,
+    handleSearchChange,
     handleSortChange,
-    setData, 
-    refetch 
+    setData,
+    refetch,
   } = usePaginatedData<Exam>({
-    endpoint: '/pastExam/list',
+    endpoint: "/pastExam/list",
     initialPageSize: 20,
     filters: activeFilters,
   });
@@ -70,9 +70,9 @@ export function ExamIndex() {
     const loadFilterOptions = async () => {
       try {
         const [majorsRes, levelsRes, typesRes] = await Promise.all([
-          apiRequest.get('/major'),
-          apiRequest.get('/level'),
-          apiRequest.get('/examType'),
+          apiRequest.get("/major"),
+          apiRequest.get("/level"),
+          apiRequest.get("/examType"),
         ]);
 
         const majors: string[] = (majorsRes.data ?? [])
@@ -97,12 +97,14 @@ export function ExamIndex() {
         while (hasNextPage) {
           const params = new URLSearchParams({
             page: String(page),
-            pageSize: '200',
-            sortBy: 'year',
-            sortOrder: 'desc',
+            pageSize: "200",
+            sortBy: "year",
+            sortOrder: "desc",
           });
 
-          const response = await apiRequest.get(`/pastExam/list?${params.toString()}`);
+          const response = await apiRequest.get(
+            `/pastExam/list?${params.toString()}`,
+          );
           const pageData = response.data?.data ?? [];
           const pagePagination = response.data?.pagination;
 
@@ -130,17 +132,20 @@ export function ExamIndex() {
     setExamToDelete(exam);
   }, []);
 
-  const handleOpenDetails = useCallback((exam: Exam) => {
-    navigate(`/admin/manageExam?id=${exam.id}`);
-  }, [navigate]);
+  const handleOpenDetails = useCallback(
+    (exam: Exam) => {
+      navigate(`/admin/manageExam?id=${exam.id}`);
+    },
+    [navigate],
+  );
 
   const confirmDelete = useCallback(async () => {
     if (examToDelete) {
       try {
         await apiRequest.delete(`/pastExam/${examToDelete.id}`);
-        setData(prev => prev.filter(e => e.id !== examToDelete.id));
+        setData((prev) => prev.filter((e) => e.id !== examToDelete.id));
         setExamToDelete(null);
-        toast.success('Examen supprimé avec succès');
+        toast.success("Examen supprimé avec succès");
         refetch();
       } catch (err) {
         toast.error(`Erreur: ${getRequestMessage(err)}`);
@@ -150,27 +155,33 @@ export function ExamIndex() {
 
   const confirmBulkDelete = useCallback(async () => {
     if (selectedRows.length === 0) {
-      toast.error('Sélectionnez au moins un examen');
+      toast.error("Sélectionnez au moins un examen");
       return;
     }
 
     try {
       const results = await Promise.allSettled(
-        selectedRows.map(exam => apiRequest.delete(`/pastExam/${exam.id}`))
+        selectedRows.map((exam) => apiRequest.delete(`/pastExam/${exam.id}`)),
       );
 
-      const succeeded = results.filter(r => r.status === 'fulfilled').length;
-      const failed = results.filter(r => r.status === 'rejected').length;
+      const succeeded = results.filter((r) => r.status === "fulfilled").length;
+      const failed = results.filter((r) => r.status === "rejected").length;
 
-      setData(prev => prev.filter(e => !selectedRows.find(sr => sr.id === e.id)));
+      setData((prev) =>
+        prev.filter((e) => !selectedRows.find((sr) => sr.id === e.id)),
+      );
       setSelectedRows([]);
-      
+
       if (failed === 0) {
-        toast.success(`${succeeded} examen${succeeded > 1 ? 's' : ''} supprimé${succeeded > 1 ? 's' : ''}`);
+        toast.success(
+          `${succeeded} examen${succeeded > 1 ? "s" : ""} supprimé${succeeded > 1 ? "s" : ""}`,
+        );
       } else {
-        toast.warning(`${succeeded} supprimé, ${failed} erreur${failed > 1 ? 's' : ''}`);
+        toast.warning(
+          `${succeeded} supprimé, ${failed} erreur${failed > 1 ? "s" : ""}`,
+        );
       }
-      
+
       refetch();
     } catch (err) {
       toast.error(`Erreur: ${getRequestMessage(err)}`);
@@ -186,7 +197,7 @@ export function ExamIndex() {
       while (hasNextPage) {
         const params = new URLSearchParams({
           page: String(page),
-          pageSize: '200',
+          pageSize: "200",
           sortBy,
           sortOrder,
           ...(search ? { search } : {}),
@@ -196,7 +207,9 @@ export function ExamIndex() {
           ...(filterYear ? { year: filterYear } : {}),
         });
 
-        const response = await apiRequest.get(`/pastExam/list?${params.toString()}`);
+        const response = await apiRequest.get(
+          `/pastExam/list?${params.toString()}`,
+        );
         const pageData: Exam[] = response.data?.data ?? [];
         const pagePagination = response.data?.pagination;
 
@@ -206,46 +219,69 @@ export function ExamIndex() {
       }
 
       if (allExams.length === 0) {
-        toast.error('Aucun examen à exporter');
+        toast.error("Aucun examen à exporter");
         return;
       }
 
-      const headers = ['Année', 'Spécialité', 'Niveau', 'Type', 'Cours', 'État', 'Annexes'];
-      const escapeCsvCell = (value: string | number | boolean) => `"${String(value).replace(/"/g, '""')}"`;
-      const rows = allExams.map(exam => [
+      const headers = [
+        "Année",
+        "Spécialité",
+        "Niveau",
+        "Type",
+        "Cours",
+        "État",
+        "Annexes",
+      ];
+      const escapeCsvCell = (value: string | number | boolean) =>
+        `"${String(value).replace(/"/g, '""')}"`;
+      const rows = allExams.map((exam) => [
         exam.year,
         exam.major,
         exam.level,
         exam.type,
         exam.course,
-        exam.isVerified ? 'Vérifié' : 'En attente',
+        exam.isVerified ? "Vérifié" : "En attente",
         exam.annexeCount,
       ]);
 
       const csv = [
-        headers.join(','),
-        ...rows.map(row => row.map(cell => escapeCsvCell(cell)).join(',')),
-      ].join('\n');
+        headers.join(","),
+        ...rows.map((row) => row.map((cell) => escapeCsvCell(cell)).join(",")),
+      ].join("\n");
 
-      const blob = new Blob([csv], { type: 'text/csv' });
+      const blob = new Blob([csv], { type: "text/csv" });
       const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      const a = document.createElement("a");
       a.href = url;
-      a.download = `annales-export-${new Date().toISOString().split('T')[0]}.csv`;
+      a.download = `annales-export-${new Date().toISOString().split("T")[0]}.csv`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
 
-      toast.success(`${allExams.length} examen${allExams.length > 1 ? 's' : ''} exporté${allExams.length > 1 ? 's' : ''}`);
+      toast.success(
+        `${allExams.length} examen${allExams.length > 1 ? "s" : ""} exporté${allExams.length > 1 ? "s" : ""}`,
+      );
     } catch (err) {
       toast.error(`Erreur export CSV: ${getRequestMessage(err)}`);
     }
-  }, [search, sortBy, sortOrder, filterMajor, filterLevel, filterType, filterYear]);
+  }, [
+    search,
+    sortBy,
+    sortOrder,
+    filterMajor,
+    filterLevel,
+    filterType,
+    filterYear,
+  ]);
 
   const columns = useMemo(
-    () => createColumnsExam({ onDelete: handleDelete, onOpenDetails: handleOpenDetails }),
-    [handleDelete, handleOpenDetails]
+    () =>
+      createColumnsExam({
+        onDelete: handleDelete,
+        onOpenDetails: handleOpenDetails,
+      }),
+    [handleDelete, handleOpenDetails],
   );
 
   return (
@@ -253,10 +289,13 @@ export function ExamIndex() {
       {/* Header */}
       <div className="flex flex-col gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Gestion des Annales</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Gestion des Annales
+          </h1>
           {selectedRows.length > 0 && (
             <p className="text-sm text-muted-foreground mt-1">
-              {selectedRows.length} sélectionné{selectedRows.length !== 1 ? 's' : ''}
+              {selectedRows.length} sélectionné
+              {selectedRows.length !== 1 ? "s" : ""}
             </p>
           )}
         </div>
@@ -294,13 +333,16 @@ export function ExamIndex() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-            <Select value={filterYear || 'all'} onValueChange={(val) => setFilterYear(val === 'all' ? '' : val)}>
+            <Select
+              value={filterYear || "all"}
+              onValueChange={(val) => setFilterYear(val === "all" ? "" : val)}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Toutes les années" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Toutes les années</SelectItem>
-                {filterOptions.years.map(year => (
+                {filterOptions.years.map((year) => (
                   <SelectItem key={year} value={year.toString()}>
                     {year}
                   </SelectItem>
@@ -308,13 +350,16 @@ export function ExamIndex() {
               </SelectContent>
             </Select>
 
-            <Select value={filterMajor || 'all'} onValueChange={(val) => setFilterMajor(val === 'all' ? '' : val)}>
+            <Select
+              value={filterMajor || "all"}
+              onValueChange={(val) => setFilterMajor(val === "all" ? "" : val)}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Toutes les spécialités" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Toutes les spécialités</SelectItem>
-                {filterOptions.majors.map(major => (
+                {filterOptions.majors.map((major) => (
                   <SelectItem key={major} value={major}>
                     {major}
                   </SelectItem>
@@ -322,13 +367,16 @@ export function ExamIndex() {
               </SelectContent>
             </Select>
 
-            <Select value={filterLevel || 'all'} onValueChange={(val) => setFilterLevel(val === 'all' ? '' : val)}>
+            <Select
+              value={filterLevel || "all"}
+              onValueChange={(val) => setFilterLevel(val === "all" ? "" : val)}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Tous les niveaux" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tous les niveaux</SelectItem>
-                {filterOptions.levels.map(level => (
+                {filterOptions.levels.map((level) => (
                   <SelectItem key={level} value={level}>
                     {level}
                   </SelectItem>
@@ -336,13 +384,16 @@ export function ExamIndex() {
               </SelectContent>
             </Select>
 
-            <Select value={filterType || 'all'} onValueChange={(val) => setFilterType(val === 'all' ? '' : val)}>
+            <Select
+              value={filterType || "all"}
+              onValueChange={(val) => setFilterType(val === "all" ? "" : val)}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Tous les types" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tous les types</SelectItem>
-                {filterOptions.types.map(type => (
+                {filterOptions.types.map((type) => (
                   <SelectItem key={type} value={type}>
                     {type}
                   </SelectItem>
@@ -356,10 +407,10 @@ export function ExamIndex() {
               variant="ghost"
               size="sm"
               onClick={() => {
-                setFilterYear('');
-                setFilterMajor('');
-                setFilterLevel('');
-                setFilterType('');
+                setFilterYear("");
+                setFilterMajor("");
+                setFilterLevel("");
+                setFilterType("");
               }}
               className="mt-3"
             >

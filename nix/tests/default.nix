@@ -27,6 +27,11 @@ in
 {
   inherit (packages) backend frontend;
 
+  formatting = pkgs.callPackage ./formatting.nix {
+    formatter = self.formatter.${pkgs.stdenv.hostPlatform.system};
+    src = self;
+  };
+
   # Runs in the build sandbox, no virtual machine needed.
   package = pkgs.callPackage ./package.nix {
     inherit e2e;

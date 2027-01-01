@@ -1,30 +1,34 @@
 # ATACCothèque – Client
 
-The web interface of ATACCothèque, where students browse and submit past exams and the association manages them.
+The web interface of ATACCothèque, where students browse and submit past exams
+and the association manages them.
 
-It is a single-page application built with React, TypeScript, Vite, Tailwind CSS and [shadcn/ui](https://ui.shadcn.com). It compiles to static files, which the [server](../server/README.md) serves in production.
+It is a single-page application built with React, TypeScript, Vite, Tailwind
+CSS and [shadcn/ui](https://ui.shadcn.com). It compiles to static files, which
+the [server](../server/README.md) serves in production.
 
 ## Pages
 
-| Path                   | Purpose                                    | Access                 |
-| ---------------------- | ------------------------------------------ | ---------------------- |
-| `/`                    | Landing page                               | Everyone               |
-| `/search`              | Search and filter the exams                | Everyone               |
-| `/exam/:examId`        | Read an exam and its annexes               | Everyone               |
-| `/upload`              | Submit an exam, published after validation | Everyone               |
-| `/contact`             | Contact the association                    | Everyone               |
-| `/login`               | Log in with a password or a passkey        | Logged-out users       |
-| `/mfa-challenge`       | Second step of the login                   | During login           |
-| `/onboarding`          | First login: new password and MFA setup    | New accounts           |
-| `/admin/dashboard`     | Overview                                   | Logged-in users        |
-| `/admin/exams`         | List of all the exams                      | `MANAGE_EXAMS`         |
-| `/admin/validExam`     | Validate the submitted exams               | `MANAGE_EXAMS`         |
-| `/admin/manageExam`    | Edit an exam                               | `MANAGE_EXAMS`         |
+| Path                   | Purpose                                     | Access                 |
+| ---------------------- | ------------------------------------------- | ---------------------- |
+| `/`                    | Landing page                                | Everyone               |
+| `/search`              | Search and filter the exams                 | Everyone               |
+| `/exam/:examId`        | Read an exam and its annexes                | Everyone               |
+| `/upload`              | Submit an exam, published after validation  | Everyone               |
+| `/contact`             | Contact the association                     | Everyone               |
+| `/login`               | Log in with a password or a passkey         | Logged-out users       |
+| `/mfa-challenge`       | Second step of the login                    | During login           |
+| `/onboarding`          | First login: new password and MFA setup     | New accounts           |
+| `/admin/dashboard`     | Overview                                    | Logged-in users        |
+| `/admin/exams`         | List of all the exams                       | `MANAGE_EXAMS`         |
+| `/admin/validExam`     | Validate the submitted exams                | `MANAGE_EXAMS`         |
+| `/admin/manageExam`    | Edit an exam                                | `MANAGE_EXAMS`         |
 | `/admin/pedago`        | Majors, levels, tracks, courses, exam types | `MANAGE_PEDAGO`        |
-| `/admin/users`         | Accounts and roles                         | `MANAGE_USERS`         |
-| `/admin/import-export` | Backups                                    | `MANAGE_IMPORT_EXPORT` |
+| `/admin/users`         | Accounts and roles                          | `MANAGE_USERS`         |
+| `/admin/import-export` | Backups                                     | `MANAGE_IMPORT_EXPORT` |
 
-Hiding a page is only a convenience: the server checks the permissions on every request.
+Hiding a page is only a convenience: the server checks the permissions on
+every request.
 
 ## Communication with the server
 

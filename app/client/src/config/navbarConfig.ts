@@ -37,5 +37,4 @@ export const NAVBAR_ITEMS: NavbarItem[] = [
     url: "/upload",
     icon: Plus,
   },
-
 ];
