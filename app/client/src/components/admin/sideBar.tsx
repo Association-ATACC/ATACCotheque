@@ -4,7 +4,9 @@ import {
   GraduationCap,
   Home,
   Inbox,
+  KeyRound,
   LogOut,
+  MonitorSmartphone,
   Monitor,
   Moon,
   Archive,
@@ -54,6 +56,11 @@ import { Toaster } from "../ui/sonner";
 
 import { PERMISSIONS } from "@/config/permissions";
 
+const accountItems = [
+  { title: "Passkeys et 2FA", url: "security", icon: KeyRound },
+  { title: "Sessions", url: "sessions", icon: MonitorSmartphone },
+];
+
 const items = [
   {
     title: "Tableau de bord",
@@ -101,7 +108,7 @@ export function SideBar() {
   const location = useLocation();
   const pathSegments = location.pathname.split("/").filter(Boolean);
   const lastSegment = pathSegments[pathSegments.length - 1] ?? "";
-  const currentItem = items.find(
+  const currentItem = [...items, ...accountItems].find(
     (i) => i.url === lastSegment || location.pathname.endsWith(`/${i.url}`),
   );
   const sectionTitle = currentItem ? currentItem.title : "Admin";
@@ -125,7 +132,7 @@ export function SideBar() {
               >
                 <Link to="/">
                   <img src={logo} alt="logo" width={25} />
-                  <span className="text-base font-semibold">Attacothèque.</span>
+                  <span className="text-base font-semibold">ATACCothèque</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -181,6 +188,14 @@ export function SideBar() {
                   align="end"
                   sideOffset={4}
                 >
+                  {accountItems.map((item) => (
+                    <DropdownMenuItem key={item.url} asChild>
+                      <Link to={item.url}>
+                        <item.icon />
+                        {item.title}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>Thème</DropdownMenuSubTrigger>
                     <DropdownMenuPortal>
@@ -191,7 +206,7 @@ export function SideBar() {
                             onValueChange={(value) => setTheme(value as Theme)}
                           >
                             <DropdownMenuRadioItem value="light">
-                              <Sun /> Claire
+                              <Sun /> Clair
                             </DropdownMenuRadioItem>
                             <DropdownMenuRadioItem value="dark">
                               <Moon /> Sombre

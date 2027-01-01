@@ -1,9 +1,10 @@
+import type { Session } from "@prisma/client";
 import { JwtPayload } from "jsonwebtoken";
 
 /**
  * Token émis immédiatement après validation du couple username/password.
  * N'accorde AUCUN accès aux ressources protégées.
- * Valable 5 minutes, consommé lors de la vérification MFA.
+ * Valable 5 minutes, consommé lors de la vérification 2FA.
  */
 export interface PreAuthJwtPayload extends JwtPayload {
   type: "pre-auth";
@@ -12,16 +13,15 @@ export interface PreAuthJwtPayload extends JwtPayload {
 }
 
 /**
- * Token émis après validation complète : credentials + MFA (ou onboarding initial).
- * Seul token accepté par verifyToken sur les routes protégées.
- * `mfaVerified: true` est un invariant garanti à la construction.
+ * Token émis après validation complète : passkey, ou mot de passe + 2FA (ou
+ * mot de passe seul tant que l'onboarding n'est pas terminé).
+ * Seul token accepté par verifyToken sur les routes protégées, tant que la
+ * session qu'il désigne est ouverte en base.
  */
 export interface SessionJwtPayload extends JwtPayload {
   type: "session";
-  userId: string;
-  username: string;
-  mfaVerified: true;
-  onboardingComplete: boolean;
+  /** Missing from the tokens issued before the sessions were stored. */
+  sessionId?: string;
 }
 
 /**
@@ -33,6 +33,6 @@ export type AppJwtPayload = PreAuthJwtPayload | SessionJwtPayload;
 declare module "express-serve-static-core" {
   interface Request {
     userId?: string;
-    jwtPayload?: SessionJwtPayload;
+    session?: Session;
   }
 }

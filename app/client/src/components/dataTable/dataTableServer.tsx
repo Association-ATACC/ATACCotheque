@@ -291,7 +291,7 @@ export function DataTableServer<TData, TValue>({
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 overflow-x-auto">
           <div className="flex items-center space-x-2 whitespace-nowrap">
-            <p className="text-xs sm:text-sm font-medium">Par page:</p>
+            <p className="text-xs sm:text-sm font-medium">Par page :</p>
             <Select
               value={String(pagination.pageSize || 20)}
               onValueChange={(value) => {

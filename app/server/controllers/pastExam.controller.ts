@@ -11,6 +11,7 @@ import { compressPdfIfPossible } from "../lib/pdfCompression.js";
 import { sanitizePdf } from "../lib/pdfSanitizer.js";
 import { FILES_DIR } from "../config/env.js";
 import { resolveStoredPath, toStoredPath } from "../utils/storedPath.js";
+import { inlineFile } from "../utils/contentDisposition.js";
 
 interface MulterRequest extends Request {
   files: {
@@ -20,9 +21,9 @@ interface MulterRequest extends Request {
 
 async function recreatepdf(pdfBuffer: Buffer): Promise<Uint8Array> {
   const sanitized = await sanitizePdf(pdfBuffer, (newPdf, oldPdf) => {
-    newPdf.setTitle("Ataccothèque " + (oldPdf.getTitle() || ""));
+    newPdf.setTitle("ATACCothèque " + (oldPdf.getTitle() || ""));
     newPdf.setAuthor(oldPdf.getAuthor() || "");
-    newPdf.setProducer("Générateur Sécurisé ataccothèque");
+    newPdf.setProducer("Générateur Sécurisé ATACCothèque");
   });
 
   return compressPdfIfPossible(sanitized);
@@ -45,7 +46,7 @@ export const uploadAllPastExam = async (req: Request, res: Response) => {
 
     if (isNaN(parsedCourseId) || isNaN(parsedExamTypeId) || isNaN(parsedYear)) {
       return res.status(400).json({
-        message: "courseId, examTypeId et year doivent etre valides.",
+        message: "courseId, examTypeId et year doivent être valides.",
       });
     }
 
@@ -230,7 +231,7 @@ function sendStoredFile(
     return res.status(403).json({ error: "Accès non autorisé" });
   }
 
-  res.setHeader("Content-Disposition", `inline; filename="${downloadName}"`);
+  res.setHeader("Content-Disposition", inlineFile(downloadName));
   res.sendFile(
     path.relative(FILES_DIR, filePath),
     { root: FILES_DIR },
@@ -282,7 +283,7 @@ export const getFileInvalid = async (req: Request, res: Response) => {
 
     const courseName = result.course?.name ?? "inconnu";
     const examType = result.examtype?.name ?? "inconnu";
-    const downloadName = `Ataccothèque_${courseName}_${examType}_${result.year}.pdf`;
+    const downloadName = `ATACCothèque_${courseName}_${examType}_${result.year}.pdf`;
 
     return sendStoredFile(res, result.path, downloadName);
   } catch (error) {
@@ -374,7 +375,7 @@ async function serveAnnexeFile(
   return sendStoredFile(
     res,
     result.path,
-    `Ataccothèque_annexe${result.id}.pdf`,
+    `ATACCothèque_annexe${result.id}.pdf`,
   );
 }
 
@@ -686,7 +687,7 @@ export const rebuildSearchIndex = async (_req: Request, res: Response) => {
     await rebuildExamsIndex(prisma);
     return res
       .status(200)
-      .json({ message: "Index Meilisearch resynchronisé avec succes" });
+      .json({ message: "Index Meilisearch resynchronisé avec succès" });
   } catch (error) {
     console.error("Erreur lors de la reconstruction de l'index:", error);
     return res
@@ -792,7 +793,7 @@ export const getPublicFile = async (req: Request, res: Response) => {
     return sendStoredFile(
       res,
       exam.path,
-      `Ataccothèque_${exam.course.name}_${exam.year}.pdf`,
+      `ATACCothèque_${exam.course.name}_${exam.year}.pdf`,
     );
   } catch (err) {
     console.error("Erreur getPublicFile:", err);

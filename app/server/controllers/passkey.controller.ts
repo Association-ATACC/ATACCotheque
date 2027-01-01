@@ -6,12 +6,11 @@ import {
   type AuthenticatorTransportFuture,
 } from "@simplewebauthn/server";
 import prisma from "../lib/prisma.js";
-import { cookieOptions } from "../utils/cookieOptions.js";
 import {
   WEBAUTHN_ORIGIN as ORIGIN,
   WEBAUTHN_RP_ID as RP_ID,
 } from "../config/env.js";
-import { generateSessionToken } from "../utils/jwtHelper.js";
+import { openSession } from "../lib/sessions.js";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -93,7 +92,9 @@ export const verifyPasskeyLogin = async (req: Request, res: Response) => {
   });
 
   if (!credential) {
-    return res.status(401).json({ error: "Credential inconnu." });
+    return res
+      .status(401)
+      .json({ error: "Cette passkey n'est plus associée à un compte." });
   }
 
   // 3. Vérifier la réponse cryptographique
@@ -134,44 +135,6 @@ export const verifyPasskeyLogin = async (req: Request, res: Response) => {
     data: { counter: newCounter, lastUsedAt: new Date() },
   });
 
-  // 5. Charger l'utilisateur et ses rôles
-  const user = await prisma.user.findUnique({
-    where: { id: credential.userId },
-    select: {
-      id: true,
-      username: true,
-      passwordChangeRequired: true,
-      mfaSetupRequired: true,
-      mfaEnabled: true,
-      userRoles: {
-        select: {
-          role: {
-            select: { id: true, name: true, color: true, permissions: true },
-          },
-        },
-      },
-    },
-  });
-
-  if (!user) {
-    return res.status(401).json({ error: "Utilisateur introuvable." });
-  }
-
-  // 6. Émettre le session token
-  const sessionToken = generateSessionToken({
-    id: user.id,
-    username: user.username,
-    passwordChangeRequired: user.passwordChangeRequired,
-    mfaSetupRequired: user.mfaSetupRequired,
-    mfaEnabled: user.mfaEnabled,
-  });
-
-  res.cookie("jwt", sessionToken, cookieOptions);
-
-  return res.status(200).json({
-    id: user.id,
-    username: user.username,
-    roles: user.userRoles.map((ur) => ur.role),
-    requiresOnboarding: user.passwordChangeRequired,
-  });
+  // 5. Ouvrir la session : une passkey suffit, sans mot de passe ni 2FA
+  return res.status(200).json(await openSession(req, res, credential.userId));
 };

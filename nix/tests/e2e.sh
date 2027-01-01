@@ -60,24 +60,43 @@ step "only the search is exposed from Meilisearch"
 expect_status 404 "$base_url/meili/keys"
 expect_status 404 "$base_url/meili/indexes"
 
-step "first login: password change and MFA setup"
+step "first login: password change and 2FA setup"
 expect_status 401 "$api/export"
 headers=$(send POST /user/login '{"username":"admin","password":"admin"}' --dump-header - --output /dev/null)
 for attribute in Secure HttpOnly SameSite=Strict "Path=/api/"; do
   [[ $headers == *"; $attribute"* ]] || fail "session cookie without $attribute: $headers"
 done
-send POST /onboarding/password-change \
+send PUT /auth-methods/password \
   "$(jq -n --arg new "$new_password" '{oldPassword: "admin", newPassword: $new}')" >/dev/null
-totp_secret=$(send POST /onboarding/totp/init '{}' | jq -er .secret)
-send POST /onboarding/totp/verify "$(jq -n --arg code "$(totp)" '{code: $code}')" >/dev/null
+totp_secret=$(send POST /auth-methods/totp/init '{}' | jq -er .secret)
+send POST /auth-methods/totp/verify "$(jq -n --arg code "$(totp)" '{code: $code}')" >/dev/null
 
-step "logout, then login with MFA"
+step "logout, then login with 2FA"
 send POST /user/logout '{}' >/dev/null
 expect_status 401 "$api/user/verify"
 send POST /user/login "$(jq -n --arg password "$new_password" '{username: "admin", password: $password}')" |
-  jq -e .requiresMfa >/dev/null || fail "MFA is not required"
-send POST /user/mfa/verify "$(jq -n --arg code "$(totp)" '{code: $code}')" >/dev/null
+  jq -e .requiresTwoFactor >/dev/null || fail "2FA is not required"
+expect_status 401 "$api/user/verify"
+send POST /user/2fa/verify "$(jq -n --arg code "$(totp)" '{code: $code}')" >/dev/null
 get /user/verify | jq -e '.username == "admin"' >/dev/null || fail "not logged in"
+
+step "passkeys and 2FA"
+get /auth-methods | jq -e '.passkeys == [] and .totp.enabled and .totp.backupCodesLeft == 10 and .recentLogin' \
+  >/dev/null || fail "wrong authentication methods"
+send POST /auth-methods/passkeys/options '{}' |
+  jq -e '.authenticatorSelection.userVerification == "required"' >/dev/null || fail "no passkey options"
+expect_status 400 --request PUT --json '{"oldPassword":"wrong","newPassword":"another-password"}' "$api/auth-methods/password"
+# The last way to log in cannot be removed
+expect_status 409 --request DELETE "$api/auth-methods/totp"
+
+step "sessions"
+get /sessions | jq -e 'length == 1 and .[0].current' >/dev/null || fail "the logout did not close the first session"
+cp "$cookies" "$work_dir/closed"
+send DELETE /sessions '{}' >/dev/null
+expect_status 401 "$api/user/verify"
+expect_status 401 --cookie "$work_dir/closed" "$api/user/verify"
+send POST /user/login "$(jq -n --arg password "$new_password" '{username: "admin", password: $password}')" >/dev/null
+send POST /user/2fa/verify "$(jq -n --arg code "$(totp)" '{code: $code}')" >/dev/null
 
 step "course setup"
 id_of() { get "$1" | jq -er --arg name "$2" 'first(.. | objects | select(.name? == $name) | .id)'; }

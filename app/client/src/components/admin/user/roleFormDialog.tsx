@@ -110,7 +110,7 @@ export function RoleFormDialog({
       onRoleSaved?.(data);
       handleOpenChange(false);
       toast(
-        `Le rôle "${data.name}" à bien été ${mode === "create" ? "ajouté" : "modifié"}`,
+        `Le rôle "${data.name}" a bien été ${mode === "create" ? "ajouté" : "modifié"}`,
       );
     } catch (err) {
       setError(getRequestMessage(err));
@@ -144,7 +144,7 @@ export function RoleFormDialog({
                 <Input
                   id="name"
                   type="text"
-                  placeholder="Mon role"
+                  placeholder="Mon rôle"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -193,7 +193,7 @@ export function RoleFormDialog({
                             {details.label}
                           </FieldTitle>
                           <FieldDescription className="text-xs">
-                            {details.description || "No description"}
+                            {details.description || "Aucune description"}
                           </FieldDescription>
                         </FieldContent>
                       </Field>

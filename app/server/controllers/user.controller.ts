@@ -1,18 +1,26 @@
 import { Request, Response } from "express";
 import prisma from "../lib/prisma.js";
 import bcrypt from "bcryptjs";
-import jwt, { JwtPayload } from "jsonwebtoken";
-import { JWT_SECRET } from "../config/env.js";
 import { cookieOptions, preAuthCookieOptions } from "../utils/cookieOptions.js";
 import {
   getPaginationParams,
   createPaginationResponse,
   getSkip,
 } from "../utils/pagination.js";
+import { generatePreAuthToken } from "../utils/jwtHelper.js";
 import {
-  generateSessionToken,
-  generatePreAuthToken,
-} from "../utils/jwtHelper.js";
+  closeOtherSessions,
+  getSessionUser,
+  openSession,
+  findOpenSession,
+} from "../lib/sessions.js";
+import {
+  accountSelect,
+  hasPasskey,
+  hasTotp,
+  needsOnboarding,
+  removeAllAuthMethods,
+} from "../lib/authMethods.js";
 // import { Prisma } from '../generated/prisma/client.js';
 import { PrismaClient, AppPermission } from "@prisma/client";
 
@@ -84,6 +92,7 @@ export const getUsers = async (req: Request<{}, {}, IUser>, res: Response) => {
             role: true,
           },
         },
+        _count: accountSelect._count,
       },
     });
 
@@ -92,9 +101,7 @@ export const getUsers = async (req: Request<{}, {}, IUser>, res: Response) => {
         id: user.id,
         username: user.username,
         roles: user.userRoles.map((ur) => ur.role),
-        requiredOnboarding:
-          user.passwordChangeRequired ||
-          (user.mfaSetupRequired && !user.mfaEnabled),
+        requiredOnboarding: needsOnboarding(user),
       };
     });
 
@@ -146,7 +153,7 @@ export const deleteUser = async (
     });
     return res
       .status(200)
-      .json({ message: "L'utilisateur à bien été supprimé" });
+      .json({ message: "L'utilisateur a bien été supprimé" });
   } catch (error) {
     return res
       .status(500)
@@ -181,7 +188,7 @@ export const signupUser = async (
     if (!roleIds || roleIds.length === 0) {
       return res
         .status(403)
-        .json({ error: "L'utilisateur doit poséder au moins un role" });
+        .json({ error: "L'utilisateur doit posséder au moins un rôle" });
     }
 
     if (!username || !password) {
@@ -193,7 +200,7 @@ export const signupUser = async (
     const tusername = username.trim();
     if (tusername.length <= 3) {
       return res.status(400).json({
-        error: "Le nom d'utilisateur doit contenir au moins 4 caratères",
+        error: "Le nom d'utilisateur doit contenir au moins 4 caractères",
       });
     }
 
@@ -212,7 +219,6 @@ export const signupUser = async (
         username: tusername,
         password: hashedPassword,
         passwordChangeRequired: true,
-        mfaSetupRequired: true,
         userRoles: {
           create: roleIds.map((id) => ({
             roleId: Number(id),
@@ -221,6 +227,7 @@ export const signupUser = async (
       },
       include: {
         userRoles: { include: { role: true } },
+        _count: accountSelect._count,
       },
     });
 
@@ -228,9 +235,7 @@ export const signupUser = async (
       id: user.id,
       username: user.username,
       roles: user.userRoles.map((ur) => ur.role),
-      requiredOnboarding:
-        user.passwordChangeRequired ||
-        (user.mfaSetupRequired && !user.mfaEnabled),
+      requiredOnboarding: needsOnboarding(user),
     };
 
     return res.status(201).json(sanitizedUser);
@@ -245,7 +250,11 @@ export const signupUser = async (
 };
 
 /**
- * Authentifie un utilisateur et crée une session via JWT cookie
+ * Connexion par mot de passe :
+ *   - avec la 2FA, le code est demandé ensuite (POST /user/2fa/verify) ;
+ *   - sans 2FA mais avec une passkey, elle est refusée : sinon, le mot de
+ *     passe seul contournerait la passkey ;
+ *   - sans aucun des deux, la session ne donne accès qu'à l'onboarding.
  *
  * @param req - Objet Request Express avec body :
  *   - username: Nom d'utilisateur
@@ -255,6 +264,7 @@ export const signupUser = async (
  *   - Données de l'utilisateur sans mot de passe (200) + cookie JWT
  *   - error: Message d'erreur si identifiants incorrects (401)
  * @throws {401} Si le nom d'utilisateur n'existe pas ou si le mot de passe est incorrect
+ * @throws {403} Si le compte ne se connecte qu'avec une passkey
  *
  * @example
  * POST /api/users/login
@@ -269,23 +279,7 @@ export const loginUser = async (req: Request<{}, {}, IUser>, res: Response) => {
       id: true,
       username: true,
       password: true,
-      passwordChangeRequired: true,
-      mfaSetupRequired: true,
-      mfaEnabled: true,
-      mfaMethod: true,
-
-      userRoles: {
-        select: {
-          role: {
-            select: {
-              id: true,
-              name: true,
-              color: true,
-              permissions: true,
-            },
-          },
-        },
-      },
+      ...accountSelect,
     },
   });
 
@@ -300,7 +294,8 @@ export const loginUser = async (req: Request<{}, {}, IUser>, res: Response) => {
       .json({ error: `Nom d'utilisateur ou mot de passe incorrect.` });
   }
 
-  const match = await bcrypt.compare(password, user.password);
+  // Les mots de passe sont enregistrés sans espaces au début ni à la fin
+  const match = await bcrypt.compare(password.trim(), user.password);
 
   if (!match) {
     return res
@@ -308,42 +303,24 @@ export const loginUser = async (req: Request<{}, {}, IUser>, res: Response) => {
       .json({ error: `Nom d'utilisateur ou mot de passe incorrect.` });
   }
 
-  // MFA activé : émettre un pre-auth toke
-  if (user.mfaEnabled && user.mfaMethod) {
+  if (hasTotp(user)) {
     const preAuthToken = generatePreAuthToken(user.id, user.username);
     res.cookie("pre_auth_jwt", preAuthToken, preAuthCookieOptions);
+    return res.status(200).json({ requiresTwoFactor: true });
+  }
 
-    return res.status(200).json({
-      requiresMfa: true,
-      mfaMethod: user.mfaMethod,
+  if (hasPasskey(user)) {
+    return res.status(403).json({
+      error:
+        "Ce compte se connecte avec une passkey. Si vous n'y avez plus accès, contactez un administrateur.",
     });
   }
 
-  // Pas de MFA
-  const token = generateSessionToken({
-    id: user.id,
-    username: user.username,
-    passwordChangeRequired: user.passwordChangeRequired,
-    mfaSetupRequired: user.mfaSetupRequired,
-    mfaEnabled: user.mfaEnabled,
-  });
-
-  res.cookie("jwt", token, cookieOptions);
-
-  const sanitizedUser: SessionUserResponse = {
-    id: user.id,
-    username: user.username,
-    roles: user.userRoles.map((ur) => ur.role),
-    requiredOnboarding:
-      user.passwordChangeRequired ||
-      (user.mfaSetupRequired && !user.mfaEnabled),
-  };
-
-  return res.status(200).json(sanitizedUser);
+  return res.status(200).json(await openSession(req, res, user.id));
 };
 
 /**
- * Déconnecte l'utilisateur en supprimant le cookie JWT
+ * Déconnecte l'utilisateur en fermant sa session
  *
  * @param req - Objet Request Express
  * @param res - Objet Response Express
@@ -352,79 +329,24 @@ export const loginUser = async (req: Request<{}, {}, IUser>, res: Response) => {
  * @example
  * POST /api/users/logout
  */
-export const logoutUser = (req: Request, res: Response) => {
+export const logoutUser = async (req: Request, res: Response) => {
+  const session = await findOpenSession(req);
+  if (session) {
+    await prisma.session.deleteMany({ where: { id: session.id } });
+  }
   res.clearCookie("jwt", cookieOptions);
   res.clearCookie("pre_auth_jwt", preAuthCookieOptions);
   res.status(200).json({ message: "Déconnexion réussie" });
 };
 
 /**
- * Vérifie la validité de la session utilisateur via le JWT cookie
- * Renouvelle automatiquement le cookie si la session est valide
- *
- * @param req - Objet Request Express avec cookie JWT
- * @param res - Objet Response Express
- * @returns Réponse JSON avec :
- *   - username: Nom d'utilisateur si session valide (200) + cookie renouvelé
- *   - error: Message d'erreur si non autorisé (401) ou session invalide (403)
- * @throws {401} Si aucun token n'est fourni
- * @throws {403} Si le token est invalide ou malformé
+ * Retourne l'utilisateur de la session ouverte, vérifiée par verifyToken
  *
  * @example
  * GET /api/users/verify
  */
 export const verifyUser = async (req: Request, res: Response) => {
-  const token = req.cookies?.jwt;
-
-  if (!token) {
-    return res.status(401).json({ error: "Accès non autorisé" });
-  }
-
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
-    if (typeof decoded !== "object" || !decoded.userId) {
-      return res.status(403).json({ error: "Session invalide" });
-    }
-
-    // Récupérer l'utilisateur complet avec ses rôles et permissions
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      include: {
-        userRoles: {
-          include: {
-            role: {
-              select: {
-                id: true,
-                name: true,
-                color: true,
-                permissions: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    if (!user) {
-      res.clearCookie("jwt", cookieOptions);
-      return res.status(401).json({ error: "Utilisateur non trouvé" });
-    }
-
-    res.cookie("jwt", token, cookieOptions);
-
-    const sanitizedUser: SessionUserResponse = {
-      id: user.id,
-      username: user.username,
-      roles: user.userRoles.map((ur) => ur.role),
-      requiredOnboarding:
-        user.passwordChangeRequired ||
-        (user.mfaSetupRequired && !user.mfaEnabled),
-    };
-    res.status(200).json(sanitizedUser);
-  } catch (error) {
-    res.clearCookie("jwt", cookieOptions);
-    res.status(401).json({ error: "Session invalide" });
-  }
+  return res.status(200).json(await getSessionUser(req.userId as string));
 };
 
 /**
@@ -467,19 +389,17 @@ export const updateUser = async (
     }
 
     const updateData: any = {};
-    let shouldDeleteMfaCredentials = false;
-    // Si username modifier, l'appliqué
-    if (username) {
+    let usernameChanged = false;
+    // Si username modifier, l'appliqué (le formulaire l'envoie toujours)
+    if (username && username.trim() !== existingUser.username) {
       const tusername = username.trim();
       if (tusername.length <= 3) {
         return res.status(400).json({
-          error: "Le nom d'utilisateur doit contenir au moins 4 caratères",
+          error: "Le nom d'utilisateur doit contenir au moins 4 caractères",
         });
       }
       updateData.username = tusername;
-      updateData.mfaSetupRequired = true;
-      updateData.mfaEnabled = false;
-      shouldDeleteMfaCredentials = true;
+      usernameChanged = true;
     }
     // Si mot de passe donné, le hashé et appliqué
     if (password) {
@@ -530,44 +450,28 @@ export const updateUser = async (
       };
     }
 
-    // Si le username change, supprimer les credentials MFA existants en transaction
-    let user;
-    if (shouldDeleteMfaCredentials) {
-      user = await prisma.$transaction(async (tx) => {
-        // Supprimer les credentials WebAuthn
-        await tx.webAuthnCredential.deleteMany({
-          where: { userId },
-        });
-        // Supprimer les challenges WebAuthn en attente
-        await tx.webAuthnChallenge.deleteMany({
-          where: { userId },
-        });
-        // Mettre à jour l'utilisateur
-        return tx.user.update({
-          where: { id: userId },
-          data: updateData,
-          include: {
-            userRoles: { include: { role: true } },
-          },
-        });
-      });
-    } else {
-      user = await prisma.user.update({
+    // Les passkeys et la 2FA portent l'ancien nom : elles sont à recréer
+    const user = await prisma.$transaction(async (tx) => {
+      if (usernameChanged) await removeAllAuthMethods(tx, userId);
+      // Les accès changent : les sessions ouvertes avec les anciens se ferment
+      if (usernameChanged || password) {
+        await closeOtherSessions(tx, userId, req.session?.id);
+      }
+      return tx.user.update({
         where: { id: userId },
         data: updateData,
         include: {
           userRoles: { include: { role: true } },
+          _count: accountSelect._count,
         },
       });
-    }
+    });
 
     const sanitizedUser: SessionUserResponse = {
       id: user.id,
       username: user.username,
       roles: user.userRoles.map((ur) => ur.role),
-      requiredOnboarding:
-        user.passwordChangeRequired ||
-        (user.mfaSetupRequired && !user.mfaEnabled),
+      requiredOnboarding: needsOnboarding(user),
     };
     res.status(200).json(sanitizedUser);
   } catch (error: any) {

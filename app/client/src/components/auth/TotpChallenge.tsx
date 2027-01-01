@@ -32,7 +32,7 @@ export function TotpChallenge({ redirectTo }: TotpChallengeProps) {
     setError(null);
 
     try {
-      await apiRequest.post("/user/mfa/verify", { code });
+      await apiRequest.post("/user/2fa/verify", { code });
       const { requiresOnboarding } = await refreshAuth();
       navigate(requiresOnboarding ? "/onboarding" : redirectTo, {
         replace: true,

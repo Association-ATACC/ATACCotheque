@@ -13,7 +13,7 @@ import { verifyPerms } from "../middlewares/verifyPerms.js";
 import { AppPermission } from "@prisma/client";
 import { verifyOnboardingCompleted } from "../middlewares/verifyOnboarding.js";
 import { loginLimiter } from "../lib/rateLimiter.js";
-import { reinitMfa } from "../controllers/mfa.controller.js";
+import { resetAuthMethods } from "../controllers/twoFactor.controller.js";
 
 const router = Router();
 
@@ -40,12 +40,12 @@ router.put(
   updateUser,
 );
 
-router.put(
-  "/:userId/reinit-mfa",
+router.delete(
+  "/:userId/auth-methods",
   verifyToken,
   verifyOnboardingCompleted,
   verifyPerms(AppPermission.MANAGE_USERS),
-  reinitMfa,
+  resetAuthMethods,
 );
 
 router.post(
@@ -57,6 +57,6 @@ router.post(
 );
 router.post("/login", loginLimiter, loginUser);
 router.post("/logout", logoutUser);
-router.get("/verify", verifyUser);
+router.get("/verify", verifyToken, verifyUser);
 
 export default router;

@@ -18,8 +18,8 @@ export function AddRole({ onRoleCreated }: AddRoleProps) {
         open={open}
         onOpenChange={setOpen}
         onRoleSaved={onRoleCreated}
-        title="Créer un nouveau Rôle"
-        description="Remplisez les champs si dessous pour créer un nouveau rôle"
+        title="Créer un nouveau rôle"
+        description="Remplissez les champs ci-dessous pour créer un nouveau rôle"
       />
     </>
   );

@@ -43,12 +43,10 @@ export function Login() {
     try {
       const result = await login({ username, password });
 
-      if (result.requiresMfa) {
-        // Rediriger vers le challenge MFA en passant la méthode et la destination
+      if (result.requiresTwoFactor) {
+        // Mot de passe correct : demander le code de la 2FA
         const from = (location.state as { from?: string })?.from || "/admin";
-        navigate("/mfa-challenge", {
-          state: { method: result.mfaMethod, from },
-        });
+        navigate("/2fa-challenge", { state: { from } });
         return;
       }
 
@@ -111,7 +109,7 @@ export function Login() {
             </a>
             <h1 className="text-xl font-bold">Bienvenue sur l'ATACCothèque</h1>
             <FieldDescription>
-              Vous n'avez pas de compte ? Demandé en un à un administrateur
+              Vous n'avez pas de compte ? Demandez-en un à un administrateur.
             </FieldDescription>
           </div>
           {error && (
@@ -126,7 +124,7 @@ export function Login() {
           <form onSubmit={handleSubmit}>
             <FieldGroup>
               <Field>
-                <FieldLabel>Nom d'utilisation</FieldLabel>
+                <FieldLabel>Nom d'utilisateur</FieldLabel>
                 <Input
                   id="username"
                   type="text"

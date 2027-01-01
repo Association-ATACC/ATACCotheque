@@ -22,13 +22,13 @@ export type User = {
 type ColumnActions = {
   onEdit: (user: User) => void;
   onDelete: (user: User) => void;
-  onReinitMfa: (user: User) => void;
+  onResetAuth: (user: User) => void;
 };
 
 export const createColumns = ({
   onEdit,
   onDelete,
-  onReinitMfa,
+  onResetAuth,
 }: ColumnActions): ColumnDef<User>[] => [
   {
     accessorKey: "username",
@@ -70,9 +70,9 @@ export const createColumns = ({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => onReinitMfa(user)}>
+            <DropdownMenuItem onClick={() => onResetAuth(user)}>
               <Key />
-              Réinitialiser 2FA
+              Réinitialiser passkeys et 2FA
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onEdit(user)}>
               <Pencil />

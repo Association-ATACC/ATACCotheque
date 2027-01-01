@@ -121,7 +121,9 @@ export function ExamIndex() {
           years: [...yearsSet].sort((a, b) => b - a),
         });
       } catch (err) {
-        toast.error(`Erreur chargement des filtres: ${getRequestMessage(err)}`);
+        toast.error(
+          `Erreur chargement des filtres : ${getRequestMessage(err)}`,
+        );
       }
     };
 
@@ -148,7 +150,7 @@ export function ExamIndex() {
         toast.success("Examen supprimé avec succès");
         refetch();
       } catch (err) {
-        toast.error(`Erreur: ${getRequestMessage(err)}`);
+        toast.error(`Erreur : ${getRequestMessage(err)}`);
       }
     }
   }, [examToDelete, setData, refetch]);
@@ -178,13 +180,13 @@ export function ExamIndex() {
         );
       } else {
         toast.warning(
-          `${succeeded} supprimé, ${failed} erreur${failed > 1 ? "s" : ""}`,
+          `${succeeded} supprimé${succeeded > 1 ? "s" : ""}, ${failed} erreur${failed > 1 ? "s" : ""}`,
         );
       }
 
       refetch();
     } catch (err) {
-      toast.error(`Erreur: ${getRequestMessage(err)}`);
+      toast.error(`Erreur : ${getRequestMessage(err)}`);
     }
   }, [selectedRows, setData, refetch]);
 
@@ -263,7 +265,7 @@ export function ExamIndex() {
         `${allExams.length} examen${allExams.length > 1 ? "s" : ""} exporté${allExams.length > 1 ? "s" : ""}`,
       );
     } catch (err) {
-      toast.error(`Erreur export CSV: ${getRequestMessage(err)}`);
+      toast.error(`Erreur export CSV : ${getRequestMessage(err)}`);
     }
   }, [
     search,

@@ -159,7 +159,7 @@ export function UserFormDialog({
       onUserSaved?.(data);
       onOpenChange(false);
       toast(
-        `L'utilisateur "${data.username}" à bien été ${mode === "create" ? "ajouté" : "modifié"}`,
+        `L'utilisateur "${data.username}" a bien été ${mode === "create" ? "ajouté" : "modifié"}`,
       );
     } catch (err) {
       setError(getRequestMessage(err));

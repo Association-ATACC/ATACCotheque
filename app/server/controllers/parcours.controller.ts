@@ -321,7 +321,7 @@ export const connectCourseToParcoursLevels = async (
     if (course.levelId !== parseInt(levelId, 10)) {
       return res.status(400).json({
         error:
-          "Le cours doit être associé au même niveau que cellui avec lequ'elle il a été créer pour être connecté à ce parcours",
+          "Le cours doit être associé au niveau avec lequel il a été créé pour être connecté à ce parcours",
       });
     }
 

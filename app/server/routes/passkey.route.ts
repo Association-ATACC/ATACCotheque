@@ -3,11 +3,11 @@ import {
   getPasskeyChallenge,
   verifyPasskeyLogin,
 } from "../controllers/passkey.controller.js";
-import { mfaLimiter } from "../lib/rateLimiter.js";
+import { passkeyLimiter } from "../lib/rateLimiter.js";
 
 const router = Router();
 
 router.get("/challenge", getPasskeyChallenge);
-router.post("/verify", mfaLimiter, verifyPasskeyLogin);
+router.post("/verify", passkeyLimiter, verifyPasskeyLogin);
 
 export default router;

@@ -39,19 +39,50 @@ export const uploadLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
-    error: "Trop d'envoit de fichiers. Réessayez dans 15 minutes.",
+    error: "Trop d'envois de fichiers. Réessayez dans 15 minutes.",
   },
 });
 
 /**
- * Rate limiter pour POST /user/mfa/verify.
+ * Rate limiter for POST /auth/passkey/verify, by IP address.
+ * Only the failures count: a whole campus can share the same address.
+ */
+export const passkeyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    error: "Trop de tentatives de connexion. Réessayez dans 15 minutes.",
+  },
+});
+
+/**
+ * Rate limiter for PUT /auth-methods/password, by user.
+ * Stops someone who has the session from guessing the current password.
+ */
+export const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (req: Request): string => `password:${req.userId}`,
+  message: {
+    error: "Trop de tentatives. Réessayez dans 15 minutes.",
+  },
+});
+
+/**
+ * Rate limiter pour POST /user/2fa/verify.
  * Clé : userId extrait du cookie pre_auth_jwt.
  * Utiliser le userId plutôt que l'IP empêche le contournement par
  * changement d'adresse IP
  * 5 tentatives par fenêtre de 15 minutes.
  * Si le cookie est absent ou invalide, fallback sur l'IP.
  */
-export const mfaLimiter = rateLimit({
+export const twoFactorLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
   standardHeaders: "draft-8",
@@ -64,7 +95,7 @@ export const mfaLimiter = rateLimit({
 
       const decoded = jwt.verify(token, JWT_SECRET) as PreAuthJwtPayload;
       if (decoded?.type === "pre-auth" && decoded.userId) {
-        return `mfa:${decoded.userId}`;
+        return `2fa:${decoded.userId}`;
       }
     } catch {
       // Token invalide ou expiré : fallback IP
@@ -72,6 +103,6 @@ export const mfaLimiter = rateLimit({
     return safeIpKey(req);
   },
   message: {
-    error: "Trop de tentatives MFA incorrectes. Réessayez dans 15 minutes.",
+    error: "Trop de codes 2FA incorrects. Réessayez dans 15 minutes.",
   },
 });

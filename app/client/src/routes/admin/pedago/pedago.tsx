@@ -97,7 +97,7 @@ export function Pedago() {
         const { data } = await apiRequest.get("/examType");
         setExamTypes(data);
       } catch (error) {
-        toast.error("Erreur lors du chargement des Examens");
+        toast.error("Erreur lors du chargement des types d'examen");
       }
     };
     const fetchParcours = async () => {
@@ -257,7 +257,7 @@ export function Pedago() {
       setFilteredLevels(updatedLevels);
       toast.success("Niveau ajouté");
     } catch (error) {
-      toast.error(`Erreur: ${getRequestMessage(error)}`);
+      toast.error(`Erreur : ${getRequestMessage(error)}`);
     }
   };
 
@@ -272,7 +272,7 @@ export function Pedago() {
       if (selectedLevelId === item.id) setSelectedLevelId(null);
       toast.success("Niveau supprimé");
     } catch (error) {
-      toast.error(`Erreur: ${getRequestMessage(error)}`);
+      toast.error(`Erreur : ${getRequestMessage(error)}`);
     }
   };
 
@@ -603,7 +603,7 @@ export function Pedago() {
           </div>
           <Button onClick={() => setShowRefDialog(true)}>
             <Settings />
-            Référenciels
+            Référentiels
           </Button>
         </div>
 
@@ -659,7 +659,7 @@ export function Pedago() {
             try {
               const { data } = await apiRequest.post("/level", { name: major });
               setLevels((prev) => [...prev, data]);
-              toast.success("Niveau ajoutée");
+              toast.success("Niveau ajouté");
             } catch (error) {
               toast.error("Erreur lors de l'ajout");
               throw error;
@@ -669,7 +669,7 @@ export function Pedago() {
             try {
               const { data } = await apiRequest.put(`/level/${id}`, { name });
               setLevels((prev) => prev.map((m) => (m.id === id ? data : m)));
-              toast.success("Niveau mise à jour");
+              toast.success("Niveau mis à jour");
             } catch (error) {
               toast.error("Erreur lors de la mise à jour");
               throw error;
@@ -679,7 +679,7 @@ export function Pedago() {
             try {
               await apiRequest.delete(`/level/${id}`);
               setLevels((prev) => prev.filter((m) => m.id !== id));
-              toast.success("Niveau supprimée");
+              toast.success("Niveau supprimé");
             } catch (error) {
               toast.error("Erreur lors de la suppression");
               throw error;
@@ -691,7 +691,7 @@ export function Pedago() {
                 name: major,
               });
               setExamTypes((prev) => [...prev, data]);
-              toast.success("Examens ajoutée");
+              toast.success("Type d'examen ajouté");
             } catch (error) {
               toast.error("Erreur lors de l'ajout");
               throw error;
@@ -703,7 +703,7 @@ export function Pedago() {
                 name,
               });
               setExamTypes((prev) => prev.map((m) => (m.id === id ? data : m)));
-              toast.success("Examens mise à jour");
+              toast.success("Type d'examen mis à jour");
             } catch (error) {
               toast.error("Erreur lors de la mise à jour");
               throw error;
@@ -713,7 +713,7 @@ export function Pedago() {
             try {
               await apiRequest.delete(`/examType/${id}`);
               setExamTypes((prev) => prev.filter((m) => m.id !== id));
-              toast.success("Examens supprimée");
+              toast.success("Type d'examen supprimé");
             } catch (error) {
               toast.error("Erreur lors de la suppression");
               throw error;

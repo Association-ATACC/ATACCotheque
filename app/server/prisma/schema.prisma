@@ -20,22 +20,39 @@ model User {
   password               String
   // Onboarding
   passwordChangeRequired Boolean              @default(true)
-  mfaSetupRequired       Boolean              @default(true)
-  mfaMethod              String? // 'totp' or 'webauthn'
-  mfaEnabled             Boolean              @default(false)
-  //TOTP
+  // 2FA of the password login: enabled when totpSecret is set
   totpSecret             String?
+  totpPendingSecret      String? // Setup not confirmed by a code yet
   totpBackupCodes        String[]
-  // WebAuthn
+  totpEnabledAt          DateTime?
+  // Passkeys: each one is enough to log in
   webauthnCredentials    WebAuthnCredential[]
   webauthnChallenge      WebAuthnChallenge?
+  sessions               Session[]
   // Audit
   lastPasswordChange     DateTime?
-  mfaSetupDate           DateTime?
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @default(now()) @updatedAt
 
   userRoles UserRole[]
+}
+
+/**
+ * Open session. Deleting it logs its device out.
+ */
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  // Browser and system, to let the user recognize the device
+  userAgent  String
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+  expiresAt  DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 /**
@@ -56,7 +73,7 @@ model WebAuthnCredential {
   // Canaux de transport supportés : 'usb' | 'nfc' | 'ble' | 'internal' | 'hybrid'
   transports String[]
   // Nom lisible choisi par l'utilisateur (ex : "MacBook Touch ID")
-  name       String    @default("Clé de sécurité")
+  name       String    @default("Passkey")
   createdAt  DateTime  @default(now())
   lastUsedAt DateTime?
 

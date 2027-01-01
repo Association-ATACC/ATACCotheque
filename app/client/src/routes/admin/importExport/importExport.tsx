@@ -292,7 +292,7 @@ export function ImportExport() {
           <h1 className="text-3xl font-bold tracking-tight">Import / Export</h1>
           <p className="text-muted-foreground max-w-2xl">
             Générez une archive tar.gz contenant des dumps CSV de la base et une
-            copie du dossier fichiers. L'opération peut être longue; la page
+            copie du dossier fichiers. L'opération peut être longue ; la page
             affiche les exports déjà réalisés pour pouvoir les récupérer.
           </p>
         </div>
@@ -338,7 +338,7 @@ export function ImportExport() {
         <CardHeader>
           <CardTitle>Historique des exports</CardTitle>
           <CardDescription>
-            Chaque export produit une archive tar.gz; les fichiers restent
+            Chaque export produit une archive tar.gz ; les fichiers restent
             disponibles tant que le dossier d'export n'est pas nettoyé
             manuellement.
           </CardDescription>
@@ -346,8 +346,8 @@ export function ImportExport() {
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Clock className="h-4 w-4" />
-            Les exports peuvent prendre du temps; évitez d'en lancer plusieurs à
-            la fois.
+            Les exports peuvent prendre du temps ; évitez d'en lancer plusieurs
+            à la fois.
           </div>
           {importState.status === "RUNNING" && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">

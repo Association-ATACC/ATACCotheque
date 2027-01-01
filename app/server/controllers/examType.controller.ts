@@ -138,7 +138,7 @@ export const getExamTypeFromCourse = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Erreur getExamTypeFromCourse:", error);
     return res.status(500).json({
-      error: "Erreur lors de la récupération des types d'examens",
+      error: "Erreur lors de la récupération des types d'examen",
     });
   }
 };

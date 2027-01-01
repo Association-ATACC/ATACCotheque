@@ -158,7 +158,7 @@ export function ManageExam() {
             setSelectedExamId(String(data.examtype.id));
           } catch (error) {
             console.error(
-              "Erreur lors du chargement des types d'examens:",
+              "Erreur lors du chargement des types d'examen :",
               error,
             );
           }
@@ -595,7 +595,7 @@ export function ManageExam() {
                           </label>
                           <Input
                             className="h-9"
-                            placeholder="Ex: Correction détaillée"
+                            placeholder="Ex : Correction détaillée"
                             value={annexe.comment}
                             onChange={(e) =>
                               updateAnnexe(index, "comment", e.target.value)

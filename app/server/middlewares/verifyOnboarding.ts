@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import { accountSelect, hasAuthMethod } from "../lib/authMethods.js";
 import prisma from "../lib/prisma.js";
 
 export const verifyOnboardingCompleted = async (
@@ -7,21 +8,10 @@ export const verifyOnboardingCompleted = async (
   next: NextFunction,
 ) => {
   try {
-    const jwtPayload = req.jwtPayload;
-
-    // Si le payload JWT indique que l'onboarding est terminé, on autorise l'accès
-    if (jwtPayload?.onboardingComplete === true) {
-      return next();
-    }
-
-    // Sinon, on vérifie les étapes d'onboarding restantes pour l'utilisateur
+    // Vérifier les étapes d'onboarding restantes pour l'utilisateur
     const user = await prisma.user.findUnique({
       where: { id: req.userId },
-      select: {
-        passwordChangeRequired: true,
-        mfaSetupRequired: true,
-        mfaEnabled: true,
-      },
+      select: accountSelect,
     });
 
     if (!user) {
@@ -29,14 +19,14 @@ export const verifyOnboardingCompleted = async (
     }
 
     const needPasswordChange = user.passwordChangeRequired;
-    const needMfaSetup = user.mfaSetupRequired && !user.mfaEnabled;
+    const needAuthMethod = !hasAuthMethod(user);
 
-    if (needPasswordChange || needMfaSetup) {
+    if (needPasswordChange || needAuthMethod) {
       return res.status(403).json({
         error: "Onboarding incomplet",
         onboardingSteps: {
           passwordChangeRequired: needPasswordChange,
-          mfaSetupRequired: needMfaSetup,
+          authMethodRequired: needAuthMethod,
         },
       });
     }
