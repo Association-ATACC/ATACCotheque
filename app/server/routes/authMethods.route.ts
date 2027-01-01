@@ -8,7 +8,9 @@ import {
   getPasskeyOptions,
   initTotp,
   renamePasskey,
+  updatePassword,
 } from "../controllers/authMethods.controller.js";
+import { passwordLimiter } from "../lib/rateLimiter.js";
 import { verifyRecentLogin } from "../middlewares/verifyRecentLogin.js";
 import { verifyToken } from "../middlewares/verifyToken.js";
 
@@ -18,6 +20,9 @@ const router = Router();
 router.use(verifyToken);
 
 router.get("/", getAuthMethods);
+
+// The current password is asked: no need for a recent login.
+router.put("/password", passwordLimiter, updatePassword);
 
 router.post("/passkeys/options", verifyRecentLogin, getPasskeyOptions);
 router.post("/passkeys", verifyRecentLogin, addPasskey);

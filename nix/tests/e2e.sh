@@ -66,7 +66,7 @@ headers=$(send POST /user/login '{"username":"admin","password":"admin"}' --dump
 for attribute in Secure HttpOnly SameSite=Strict "Path=/api/"; do
   [[ $headers == *"; $attribute"* ]] || fail "session cookie without $attribute: $headers"
 done
-send POST /onboarding/password-change \
+send PUT /auth-methods/password \
   "$(jq -n --arg new "$new_password" '{oldPassword: "admin", newPassword: $new}')" >/dev/null
 totp_secret=$(send POST /auth-methods/totp/init '{}' | jq -er .secret)
 send POST /auth-methods/totp/verify "$(jq -n --arg code "$(totp)" '{code: $code}')" >/dev/null
@@ -85,6 +85,7 @@ get /auth-methods | jq -e '.passkeys == [] and .totp.enabled and .totp.backupCod
   >/dev/null || fail "wrong authentication methods"
 send POST /auth-methods/passkeys/options '{}' |
   jq -e '.authenticatorSelection.userVerification == "required"' >/dev/null || fail "no passkey options"
+expect_status 400 --request PUT --json '{"oldPassword":"wrong","newPassword":"another-password"}' "$api/auth-methods/password"
 # The last way to log in cannot be removed
 expect_status 409 --request DELETE "$api/auth-methods/totp"
 

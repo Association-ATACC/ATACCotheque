@@ -290,7 +290,8 @@ export const loginUser = async (req: Request<{}, {}, IUser>, res: Response) => {
       .json({ error: `Nom d'utilisateur ou mot de passe incorrect.` });
   }
 
-  const match = await bcrypt.compare(password, user.password);
+  // Les mots de passe sont enregistrés sans espaces au début ni à la fin
+  const match = await bcrypt.compare(password.trim(), user.password);
 
   if (!match) {
     return res

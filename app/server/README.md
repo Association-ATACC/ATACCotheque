@@ -17,8 +17,8 @@ The API is mounted under `API_PREFIX`, which is `/api` in production.
 | `/api/user`                                                 | Login, logout and accounts                      |
 | `/api/user/mfa`                                             | 2FA code, after the password                    |
 | `/api/auth/passkey`                                         | Login with a passkey                            |
-| `/api/auth-methods`                                         | Passkeys and 2FA of the current user            |
-| `/api/onboarding`                                           | Progress of the first login, new password       |
+| `/api/auth-methods`                                         | Password, passkeys and 2FA of the current user  |
+| `/api/onboarding`                                           | Progress of the first login                     |
 | `/api/role`                                                 | Roles and their permissions                     |
 | `/api/major`, `/level`, `/parcours`, `/course`, `/examType` | Course structure                                |
 | `/api/pastExam`                                             | Submission, validation and reading of the exams |
@@ -59,11 +59,12 @@ A password alone never opens an account that has a passkey: without 2FA, the
 login by password is refused. It is only accepted on a new account, to set up
 a first method.
 
-Users manage their own methods on `/admin/security`. Adding or removing one
-requires a login in the last 15 minutes, and the last one cannot be removed. A
-user who has lost access asks someone with `MANAGE_USERS` to reset the
-account: this removes all its passkeys and its 2FA, and keeps the password.
-Changing the username does the same.
+Users change their password, which requires the current one, and manage their
+own methods on `/admin/security`. Adding or removing a method requires a login
+in the last 15 minutes, and the last one cannot be removed. A user who has
+lost access asks someone with `MANAGE_USERS` to reset the account: this
+removes all its passkeys and its 2FA, and keeps the password. Changing the
+username does the same.
 
 ## Security
 

@@ -59,6 +59,22 @@ export const passkeyLimiter = rateLimit({
 });
 
 /**
+ * Rate limiter for PUT /auth-methods/password, by user.
+ * Stops someone who has the session from guessing the current password.
+ */
+export const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (req: Request): string => `password:${req.userId}`,
+  message: {
+    error: "Trop de tentatives. Réessayez dans 15 minutes.",
+  },
+});
+
+/**
  * Rate limiter pour POST /user/mfa/verify.
  * Clé : userId extrait du cookie pre_auth_jwt.
  * Utiliser le userId plutôt que l'IP empêche le contournement par

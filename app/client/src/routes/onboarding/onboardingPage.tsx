@@ -6,7 +6,7 @@ import { apiRequest } from "@/services/api";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import ChangePasswordStep from "./changePasswordStep";
+import { PasswordForm } from "@/components/auth/PasswordForm";
 import AuthMethodStep from "./authMethodStep";
 
 interface OnboardingStatus {
@@ -81,7 +81,16 @@ export default function OnboardingPage() {
           <CardContent>
             {status.Steps.passwordChange.required &&
               !status.Steps.passwordChange.completed && (
-                <ChangePasswordStep onSuccess={handleSuccess} />
+                <>
+                  <h2 className="text-xl font-semibold mb-4">
+                    Étape 1 : Changement de mot de passe
+                  </h2>
+                  <p className="mb-6 text-muted-foreground">
+                    Pour des raisons de sécurité, vous devez changer votre mot
+                    de passe initial.
+                  </p>
+                  <PasswordForm onSuccess={handleSuccess} />
+                </>
               )}
             {status.Steps.passwordChange.completed &&
               !status.Steps.authMethod.completed && (

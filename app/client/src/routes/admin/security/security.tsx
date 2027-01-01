@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   InfoIcon,
   KeyRound,
+  Lock,
   Pencil,
   Plus,
   Smartphone,
@@ -12,6 +13,7 @@ import {
   PASSKEY_NAME_MAX_LENGTH,
   PasskeySetup,
 } from "@/components/auth/PasskeySetup";
+import { PasswordForm } from "@/components/auth/PasswordForm";
 import { TotpSetup } from "@/components/auth/TotpSetup";
 import { DeleteConfirmDialog } from "@/components/deleteConfirmDialog";
 import { Loading } from "@/components/loading";
@@ -47,6 +49,7 @@ interface Passkey {
 }
 
 interface AuthMethods {
+  passwordChangedAt: string | null;
   passkeys: Passkey[];
   totp: {
     enabled: boolean;
@@ -68,6 +71,7 @@ export function Security() {
   const [passkeyToRename, setPasskeyToRename] = useState<Passkey | null>(null);
   const [newName, setNewName] = useState("");
   const [passkeyToDelete, setPasskeyToDelete] = useState<Passkey | null>(null);
+  const [isChangingPassword, setChangingPassword] = useState(false);
   const [isDisablingTotp, setDisablingTotp] = useState(false);
 
   const refresh = useCallback(
@@ -114,7 +118,7 @@ export function Security() {
 
   if (!methods) return <Loading />;
 
-  const { passkeys, totp, recentLogin } = methods;
+  const { passwordChangedAt, passkeys, totp, recentLogin } = methods;
   // The server refuses to remove the last way to log in.
   const isLastPasskey = passkeys.length === 1 && !totp.enabled;
 
@@ -135,8 +139,8 @@ export function Security() {
           <AlertTitle>Reconnectez-vous pour faire des changements</AlertTitle>
           <AlertDescription>
             <p>
-              Par sécurité, l'ajout et la suppression sont possibles pendant les
-              15 minutes qui suivent une connexion.
+              Par sécurité, l'ajout et la suppression de passkeys ou de la 2FA
+              sont possibles pendant les 15 minutes qui suivent une connexion.
             </p>
             <Button size="sm" className="mt-2" onClick={logout}>
               Se reconnecter
@@ -226,48 +230,89 @@ export function Security() {
             permet pas de se connecter.
           </p>
         </div>
-        <Item variant="outline">
-          <ItemMedia variant="icon">
-            <Smartphone />
-          </ItemMedia>
-          <ItemContent>
-            <ItemTitle>
-              Application d'authentification
-              <Badge variant={totp.enabled ? "default" : "secondary"}>
-                {totp.enabled ? "Activée" : "Désactivée"}
-              </Badge>
-            </ItemTitle>
-            {totp.enabled && (
-              <ItemDescription>
-                {totp.enabledAt &&
-                  `Depuis le ${formatDate(totp.enabledAt)}, avec `}
-                {totp.backupCodesLeft} code{plural(totp.backupCodesLeft)} de
-                secours restant{plural(totp.backupCodesLeft)}
-              </ItemDescription>
-            )}
-          </ItemContent>
-          <ItemActions>
-            <Button
-              variant="outline"
-              disabled={!recentLogin}
-              onClick={() => setSetup("totp")}
-            >
-              {totp.enabled ? "Reconfigurer" : "Activer"}
-            </Button>
-            {totp.enabled && (
+        <ItemGroup className="gap-2">
+          <Item variant="outline" role="listitem">
+            <ItemMedia variant="icon">
+              <Lock />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>Mot de passe</ItemTitle>
+              {passwordChangedAt && (
+                <ItemDescription>
+                  Modifié le {formatDate(passwordChangedAt)}
+                </ItemDescription>
+              )}
+            </ItemContent>
+            <ItemActions>
               <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Désactiver la 2FA"
-                disabled={!recentLogin || passkeys.length === 0}
-                onClick={() => setDisablingTotp(true)}
+                variant="outline"
+                onClick={() => setChangingPassword(true)}
               >
-                <Trash2 />
+                Modifier
               </Button>
-            )}
-          </ItemActions>
-        </Item>
+            </ItemActions>
+          </Item>
+          <Item variant="outline" role="listitem">
+            <ItemMedia variant="icon">
+              <Smartphone />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>
+                Application d'authentification
+                <Badge variant={totp.enabled ? "default" : "secondary"}>
+                  {totp.enabled ? "Activée" : "Désactivée"}
+                </Badge>
+              </ItemTitle>
+              {totp.enabled && (
+                <ItemDescription>
+                  {totp.enabledAt &&
+                    `Depuis le ${formatDate(totp.enabledAt)}, avec `}
+                  {totp.backupCodesLeft} code{plural(totp.backupCodesLeft)} de
+                  secours restant{plural(totp.backupCodesLeft)}
+                </ItemDescription>
+              )}
+            </ItemContent>
+            <ItemActions>
+              <Button
+                variant="outline"
+                disabled={!recentLogin}
+                onClick={() => setSetup("totp")}
+              >
+                {totp.enabled ? "Reconfigurer" : "Activer"}
+              </Button>
+              {totp.enabled && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Désactiver la 2FA"
+                  disabled={!recentLogin || passkeys.length === 0}
+                  onClick={() => setDisablingTotp(true)}
+                >
+                  <Trash2 />
+                </Button>
+              )}
+            </ItemActions>
+          </Item>
+        </ItemGroup>
       </section>
+
+      <Dialog open={isChangingPassword} onOpenChange={setChangingPassword}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Modifier le mot de passe</DialogTitle>
+            <DialogDescription>
+              Vos passkeys et votre 2FA ne changent pas.
+            </DialogDescription>
+          </DialogHeader>
+          <PasswordForm
+            onSuccess={() => {
+              setChangingPassword(false);
+              toast.success("Mot de passe modifié");
+              refresh();
+            }}
+          />
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={setup !== null}

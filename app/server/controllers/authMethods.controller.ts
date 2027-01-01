@@ -17,6 +17,7 @@ import {
   TOTP_DISABLED,
   removeAuthMethod,
 } from "../lib/authMethods.js";
+import { changePassword } from "../lib/password.js";
 import prisma from "../lib/prisma.js";
 import { generateBackupCodes, isValidTotp } from "../lib/totp.js";
 import { isRecentLogin, refreshSession } from "../utils/jwtHelper.js";
@@ -34,18 +35,19 @@ const parseName = (value: unknown): string | null => {
   return name && name.length <= MAX_NAME_LENGTH ? name : null;
 };
 
-/** The first method completes the onboarding, which the session must reflect. */
+/** Changes can complete the onboarding, which the session must reflect. */
 const completeOnboarding = async (req: Request, res: Response) => {
   if (req.jwtPayload && !req.jwtPayload.onboardingComplete) {
     await refreshSession(res, req.jwtPayload);
   }
 };
 
-/** GET /auth-methods: the passkeys and the 2FA of the current user. */
+/** GET /auth-methods: how the current user can log in. */
 export const getAuthMethods = async (req: Request, res: Response) => {
   const user = await prisma.user.findUnique({
     where: { id: req.userId },
     select: {
+      lastPasswordChange: true,
       totpSecret: true,
       totpEnabledAt: true,
       totpBackupCodes: true,
@@ -64,6 +66,7 @@ export const getAuthMethods = async (req: Request, res: Response) => {
   if (!user) return res.status(404).json({ error: "Utilisateur non trouvé" });
 
   return res.status(200).json({
+    passwordChangedAt: user.lastPasswordChange,
     passkeys: user.webauthnCredentials,
     totp: {
       enabled: user.totpSecret !== null,
@@ -72,6 +75,23 @@ export const getAuthMethods = async (req: Request, res: Response) => {
     },
     recentLogin: isRecentLogin(req.jwtPayload),
   });
+};
+
+/**
+ * PUT /auth-methods/password: changes the password, at the first login or later.
+ * Body: { oldPassword, newPassword }
+ */
+export const updatePassword = async (req: Request, res: Response) => {
+  const { oldPassword, newPassword } = req.body ?? {};
+  const error = await changePassword(
+    req.userId as string,
+    oldPassword,
+    newPassword,
+  );
+  if (error) return res.status(400).json({ error });
+
+  await completeOnboarding(req, res);
+  return res.status(200).json({ message: "Mot de passe changé avec succès" });
 };
 
 /**
