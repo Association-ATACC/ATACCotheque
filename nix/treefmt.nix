@@ -12,6 +12,7 @@ treefmt.withConfig {
     deadnix
     (mdformat.withPlugins (p: [
       p.mdformat-gfm
+      (p.callPackage ./packages/mdformat-nixfmt { })
       (p.callPackage ./packages/mdformat-shfmt.nix { })
     ]))
     nixfmt

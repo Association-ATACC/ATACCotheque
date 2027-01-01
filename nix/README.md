@@ -7,7 +7,8 @@ nix/
 │   ├── backend.nix             # API, migrations and seed
 │   ├── frontend.nix            # Static files
 │   ├── fetch-bun-modules.nix   # node_modules from bun.lock
-│   └── mdformat-shfmt.nix      # Used by nix fmt
+│   ├── mdformat-nixfmt/        # Used by nix fmt, for Nix in Markdown
+│   └── mdformat-shfmt.nix      # Used by nix fmt, for shell in Markdown
 ├── modules/nixos.nix           # services.ataccotheque
 ├── tests/
 │   ├── e2e.sh                  # Scenario shared by all the tests
@@ -63,7 +64,8 @@ forward everything to port 3000 and allow large uploads. With Caddy:
 ```nix
 services.caddy = {
   enable = true;
-  virtualHosts."exams.example.org".extraConfig = "reverse_proxy 127.0.0.1:3000";
+  virtualHosts."exams.example.org".extraConfig =
+    "reverse_proxy 127.0.0.1:3000";
 };
 ```
 
