@@ -32,7 +32,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   nodeModules = fetchBunModules {
     inherit (finalAttrs) pname version;
     inherit root;
-    hash = "sha256-nYHlAKapuGuql+g/Nrbz35Uw6zW2bX9UJ5ECku7ExoQ=";
+    hash = "sha256-6/y2YtjaDwg2ZfK1E30WSKwSCg1orX2v5hVLlLcPJSI=";
   };
 
   nativeBuildInputs = [

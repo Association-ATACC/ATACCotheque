@@ -46,6 +46,8 @@ app.use(
   cors({
     origin: CORS_ORIGIN,
     credentials: true,
+    // Lets pdf.js load a PDF in parts when the client is on another origin.
+    exposedHeaders: ["Accept-Ranges"],
   }),
 );
 app.use(express.json());
