@@ -18,8 +18,8 @@ export function AddUser({ onUserCreated }: AddUserProps) {
         open={open}
         onOpenChange={setOpen}
         onUserSaved={onUserCreated}
-        title="Créer un nouveau utilisateur"
-        description="Remplisez les champs si dessous pour créer un nouvelle utilisateur. Le mot de passe renseigné devra être changer par l'utilisateur lors de sa première connexion"
+        title="Créer un nouvel utilisateur"
+        description="Remplissez les champs ci-dessous pour créer un nouvel utilisateur. Le mot de passe renseigné devra être changé par l'utilisateur lors de sa première connexion"
       />
     </>
   );

@@ -178,7 +178,7 @@ export function Role() {
           refetch();
         }}
         title={`Modifier le rôle "${openEditRole?.name ?? ""}"`}
-        description={`Remplisez les champs si dessous pour modifier le rôle ${openEditRole?.name ?? ""}`}
+        description={`Remplissez les champs ci-dessous pour modifier le rôle ${openEditRole?.name ?? ""}`}
       />
     </div>
   );

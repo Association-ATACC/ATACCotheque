@@ -202,7 +202,7 @@ export function User() {
           refetch();
         }}
         title={`Modifier l'utilisateur "${openEditUser?.username ?? ""}"`}
-        description={`Modifier les champs si dessous de l'utilisateur "${openEditUser?.username ?? ""}". Le mot de passe renseigné devra être changer par l'utilisateur lors de sa première connexion`}
+        description={`Modifiez ci-dessous les champs de l'utilisateur "${openEditUser?.username ?? ""}". Le mot de passe renseigné devra être changé par l'utilisateur lors de sa première connexion`}
       />
 
       <ActionConfirmDialog

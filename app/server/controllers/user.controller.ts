@@ -153,7 +153,7 @@ export const deleteUser = async (
     });
     return res
       .status(200)
-      .json({ message: "L'utilisateur à bien été supprimé" });
+      .json({ message: "L'utilisateur a bien été supprimé" });
   } catch (error) {
     return res
       .status(500)
@@ -188,7 +188,7 @@ export const signupUser = async (
     if (!roleIds || roleIds.length === 0) {
       return res
         .status(403)
-        .json({ error: "L'utilisateur doit poséder au moins un role" });
+        .json({ error: "L'utilisateur doit posséder au moins un rôle" });
     }
 
     if (!username || !password) {
@@ -200,7 +200,7 @@ export const signupUser = async (
     const tusername = username.trim();
     if (tusername.length <= 3) {
       return res.status(400).json({
-        error: "Le nom d'utilisateur doit contenir au moins 4 caratères",
+        error: "Le nom d'utilisateur doit contenir au moins 4 caractères",
       });
     }
 
@@ -395,7 +395,7 @@ export const updateUser = async (
       const tusername = username.trim();
       if (tusername.length <= 3) {
         return res.status(400).json({
-          error: "Le nom d'utilisateur doit contenir au moins 4 caratères",
+          error: "Le nom d'utilisateur doit contenir au moins 4 caractères",
         });
       }
       updateData.username = tusername;

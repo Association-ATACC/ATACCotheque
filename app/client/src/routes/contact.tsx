@@ -64,7 +64,7 @@ export function Contact() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    Bienvenue sur le site de L'ATACCothèque, votre plateforme
+                    Bienvenue sur le site de l'ATACCothèque, votre plateforme
                     dédiée au stockage et à la consultation des annales
                     universitaires. Notre association s'engage à collecter,
                     organiser et rendre accessibles les anciens contrôles de fac
@@ -106,7 +106,7 @@ export function Contact() {
                       Salle U2.2.1
                     </p>
                     <p className="text-[10px] text-muted-foreground uppercase tracking-wider mt-0.5">
-                      Campus Saint Etienne du Rouvray
+                      Campus Saint-Étienne-du-Rouvray
                     </p>
                   </div>
                 </CardContent>

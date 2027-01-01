@@ -270,10 +270,10 @@ export function LandingPage() {
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
-              "Plus de annales",
+              "Plus d'annales",
               "La possibilité de télécharger",
               "Un outil de recherche avancé",
-              "Un espace d'ajout d'annale",
+              "Un espace d'ajout d'annales",
             ].map((text, index) => (
               <motion.div
                 key={text}
@@ -288,7 +288,7 @@ export function LandingPage() {
                     <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                     <div>
                       <p className="font-semibold text-foreground">
-                        {text === "Plus de annales" ? (
+                        {text === "Plus d'annales" ? (
                           <>
                             Plus de{" "}
                             <span className="text-primary">

@@ -109,7 +109,7 @@ export function Login() {
             </a>
             <h1 className="text-xl font-bold">Bienvenue sur l'ATACCothèque</h1>
             <FieldDescription>
-              Vous n'avez pas de compte ? Demandé en un à un administrateur
+              Vous n'avez pas de compte ? Demandez-en un à un administrateur.
             </FieldDescription>
           </div>
           {error && (
@@ -124,7 +124,7 @@ export function Login() {
           <form onSubmit={handleSubmit}>
             <FieldGroup>
               <Field>
-                <FieldLabel>Nom d'utilisation</FieldLabel>
+                <FieldLabel>Nom d'utilisateur</FieldLabel>
                 <Input
                   id="username"
                   type="text"

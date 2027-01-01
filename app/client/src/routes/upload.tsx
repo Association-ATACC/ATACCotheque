@@ -422,7 +422,7 @@ export function Upload() {
                         onInputValueChange={setInputValue}
                       >
                         <ComboboxInput
-                          placeholder="Ex: Algèbre - Algorithmique"
+                          placeholder="Ex : Algèbre - Algorithmique"
                           className=" rounded-xl bg-background border-border/70"
                         />
                         <ComboboxContent className="rounded-xl border-border/70 shadow-xl">
@@ -512,7 +512,7 @@ export function Upload() {
 
                     <Field className="pt-2">
                       <FieldLabel className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground ml-1 mb-2">
-                        TELEVERSER UNE ANNALE (PDF)
+                        TÉLÉVERSER UNE ANNALE (PDF)
                       </FieldLabel>
                       <label
                         htmlFor="file-main"
@@ -677,7 +677,7 @@ export function Upload() {
                                 </p>
                                 <Input
                                   className="h-10 rounded-lg bg-background border-border/70 text-foreground"
-                                  placeholder="Ex: Correction détaillée..."
+                                  placeholder="Ex : Correction détaillée..."
                                   value={annexe.comment}
                                   onChange={(e) =>
                                     updateAnnexe(

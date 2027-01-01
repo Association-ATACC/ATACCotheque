@@ -39,7 +39,7 @@ export const uploadLimiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
-    error: "Trop d'envoit de fichiers. Réessayez dans 15 minutes.",
+    error: "Trop d'envois de fichiers. Réessayez dans 15 minutes.",
   },
 });
 

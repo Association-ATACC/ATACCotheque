@@ -88,7 +88,9 @@ export function ExamFormDialog({
           setCourses(coursesRes.data?.data || coursesRes.data || []);
           setExamTypes(typesRes.data?.data || typesRes.data || []);
         } catch (err) {
-          toast.error(`Erreur chargement options: ${getRequestMessage(err)}`);
+          toast.error(
+            `Erreur chargement des options : ${getRequestMessage(err)}`,
+          );
         } finally {
           setIsFetchingOptions(false);
         }
@@ -114,7 +116,7 @@ export function ExamFormDialog({
         onOpenChange(false);
         onSaved?.();
       } catch (err) {
-        toast.error(`Erreur: ${getRequestMessage(err)}`);
+        toast.error(`Erreur : ${getRequestMessage(err)}`);
       } finally {
         setIsLoading(false);
       }
@@ -138,7 +140,7 @@ export function ExamFormDialog({
         <DialogHeader>
           <DialogTitle>Modifier l'examen</DialogTitle>
           <DialogDescription>
-            ID: {exam.id} | Cours: {exam.course}
+            ID : {exam.id} | Cours : {exam.course}
           </DialogDescription>
         </DialogHeader>
 

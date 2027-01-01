@@ -132,7 +132,7 @@ export function SideBar() {
               >
                 <Link to="/">
                   <img src={logo} alt="logo" width={25} />
-                  <span className="text-base font-semibold">Attacothèque.</span>
+                  <span className="text-base font-semibold">ATACCothèque</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -206,7 +206,7 @@ export function SideBar() {
                             onValueChange={(value) => setTheme(value as Theme)}
                           >
                             <DropdownMenuRadioItem value="light">
-                              <Sun /> Claire
+                              <Sun /> Clair
                             </DropdownMenuRadioItem>
                             <DropdownMenuRadioItem value="dark">
                               <Moon /> Sombre

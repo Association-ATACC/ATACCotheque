@@ -26,7 +26,7 @@ export function ActionConfirmDialog({
   open,
   onOpenChange,
   onConfirm,
-  title = "Êtes vous sure de vouloire continuer ?",
+  title = "Êtes-vous sûr de vouloir continuer ?",
   description = "Cette action est irréversible.",
   size = "sm",
 }: DeleteConfirmDialogProps) {
