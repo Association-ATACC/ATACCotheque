@@ -6,7 +6,8 @@ nix/
 ├── packages/
 │   ├── backend.nix             # API, migrations and seed
 │   ├── frontend.nix            # Static files
-│   └── fetch-bun-modules.nix   # node_modules from bun.lock
+│   ├── fetch-bun-modules.nix   # node_modules from bun.lock
+│   └── mdformat-shfmt.nix      # Used by nix fmt
 ├── modules/nixos.nix           # services.ataccotheque
 ├── tests/
 │   ├── e2e.sh                  # Scenario shared by all the tests
@@ -112,8 +113,8 @@ for the full descriptions.
 ## Tests
 
 ```bash
-nix flake check -L                                       # everything, needs KVM
-nix build -L .#checks.x86_64-linux.package               # packages alone, no VM
+nix flake check -L                         # everything, needs KVM
+nix build -L .#checks.x86_64-linux.package # packages alone, no VM
 nix build -L .#checks.x86_64-linux.nixos-local
 nix build -L .#checks.x86_64-linux.nixos-remote-database
 ```

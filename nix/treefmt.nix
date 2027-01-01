@@ -10,7 +10,10 @@
 treefmt.withConfig {
   runtimeInputs = [
     deadnix
-    (mdformat.withPlugins (p: [ p.mdformat-gfm ]))
+    (mdformat.withPlugins (p: [
+      p.mdformat-gfm
+      (p.callPackage ./packages/mdformat-shfmt.nix { })
+    ]))
     nixfmt
     prettier
     shfmt

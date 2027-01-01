@@ -72,13 +72,13 @@ export COMPOSE_FILE=docker-compose.dev.yml
 ```
 
 ```bash
-docker compose up -d                  # Start
-docker compose logs -f backend        # Follow the logs of the server
-docker compose logs -f frontend       # Follow the logs of the client
-docker compose restart backend        # Restart the server
-docker compose exec backend sh        # Shell in the container of the server
-docker compose down                   # Stop, and keep the data
-docker compose down -v                # Stop, and DELETE the database and the search index (not the files)
+docker compose up -d            # Start
+docker compose logs -f backend  # Follow the logs of the server
+docker compose logs -f frontend # Follow the logs of the client
+docker compose restart backend  # Restart the server
+docker compose exec backend sh  # Shell in the container of the server
+docker compose down             # Stop, and keep the data
+docker compose down -v          # Stop, and DELETE the database and the search index (not the files)
 ```
 
 The rest of this page assumes that `COMPOSE_FILE` is set. Unset it before
@@ -197,7 +197,7 @@ else.
 Run this in `app/client` or `app/server`:
 
 ```bash
-bun add <package>
+bun add package-name
 ```
 
 Then:
@@ -257,8 +257,8 @@ If you add a feature that matters to users, add a step to this scenario.
 ### With Nix
 
 ```bash
-nix build -L .#checks.x86_64-linux.package    # Packages and end-to-end scenario, without VM
-nix flake check -L                            # Everything, including the NixOS VMs (needs KVM)
+nix build -L .#checks.x86_64-linux.package # Packages and end-to-end scenario, without VM
+nix flake check -L                         # Everything, including the NixOS VMs (needs KVM)
 ```
 
 See [nix/README.md](../nix/README.md#tests).

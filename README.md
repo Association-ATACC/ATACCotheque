@@ -40,7 +40,7 @@ In production, the backend is the only entry point:
 You need Docker and Docker Compose.
 
 ```bash
-cp .env.example .env    # then change every value
+cp .env.example .env # then change every value
 docker compose up -d --build
 ```
 
@@ -58,13 +58,13 @@ accept request bodies of 250 MB (25 GB on `/api/export/upload`).
 ### Useful commands
 
 ```bash
-docker compose ps                       # Status
-docker compose logs -f backend          # Logs of a service
-docker compose restart backend          # Restart a service
-docker compose exec backend sh          # Shell in a container
+docker compose ps              # Status
+docker compose logs -f backend # Logs of a service
+docker compose restart backend # Restart a service
+docker compose exec backend sh # Shell in a container
 docker compose exec postgresql sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-docker compose down                     # Stop everything
-docker compose down -v                  # Stop and DELETE the database and search index
+docker compose down    # Stop everything
+docker compose down -v # Stop and DELETE the database and search index
 ```
 
 ## Production with NixOS
