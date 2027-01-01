@@ -9,6 +9,7 @@
   openssl,
   prisma-engines_7,
   prisma_7,
+  qpdf,
   writableTmpDirAsHomeHook,
 }:
 let
@@ -95,6 +96,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         lib.makeBinPath [
           gnutar
           gzip
+          qpdf
         ]
       }
 

@@ -14,6 +14,7 @@ import courseRouter from "./routes/course.route.js";
 import exportRouter from "./routes/export.route.js";
 import searchRouter from "./routes/search.route.js";
 import { createClientRouter } from "./routes/client.route.js";
+import { cleanInterruptedExports } from "./lib/exportService.js";
 import {
   API_PREFIX,
   CLIENT_DIR,
@@ -79,6 +80,10 @@ if (CLIENT_DIR) {
   });
   app.use(createClientRouter(CLIENT_DIR));
 }
+
+cleanInterruptedExports().catch((error) => {
+  console.error("Cleanup of the interrupted exports failed:", error);
+});
 
 app.listen(PORT, HOST, () => {
   console.log(`App listening on ${HOST}:${PORT}`);

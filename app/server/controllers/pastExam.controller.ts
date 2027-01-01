@@ -8,6 +8,7 @@ import {
   removeExamDocument,
   upsertVerifiedExamDocument,
 } from "../lib/searchIndexSync.js";
+import { compressPdfIfPossible } from "../lib/pdfCompression.js";
 import { FILES_DIR } from "../config/env.js";
 import { resolveStoredPath, toStoredPath } from "../utils/storedPath.js";
 
@@ -34,7 +35,7 @@ async function recreatepdf(pdfBuffer: Buffer): Promise<Uint8Array> {
   newPdf.setAuthor(oldAuthor);
   newPdf.setProducer("Générateur Sécurisé ataccothèque");
 
-  return await newPdf.save();
+  return compressPdfIfPossible(await newPdf.save());
 }
 
 export const uploadAllPastExam = async (req: Request, res: Response) => {

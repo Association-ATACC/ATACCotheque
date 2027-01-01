@@ -35,6 +35,11 @@ Files are stored in `FILES_DIR`, in one folder per course. The database keeps
 their path relative to that directory, so the data can move to another
 installation.
 
+PDFs are compressed when they are submitted:
+[qpdf](https://qpdf.readthedocs.io) converts the images stored without loss to
+JPEG, as some scanners produce pages of 15 MB. Text, drawings and images
+already in JPEG are left untouched.
+
 ## Security
 
 - **Sessions** are signed tokens in `HttpOnly`, `SameSite=Strict` cookies,

@@ -7,6 +7,7 @@ pkgs.mkShell {
     pkgs.nodejs
     pkgs.postgresql
     pkgs.prisma_7
+    pkgs.qpdf
   ];
 
   # Lets "bunx prisma" work: the engine it downloads does not run on NixOS.
