@@ -10,9 +10,11 @@ nix/
 ├── modules/nixos.nix           # services.ataccotheque
 ├── tests/
 │   ├── e2e.sh                  # Scenario shared by all the tests
+│   ├── formatting.nix          # Every file is formatted
 │   ├── package.nix             # Packages alone, in the build sandbox
 │   └── nixos/                  # Module, in virtual machines
-└── shell.nix                   # nix develop
+├── shell.nix                   # nix develop
+└── treefmt.nix                 # nix fmt
 ```
 
 ## Installation on NixOS

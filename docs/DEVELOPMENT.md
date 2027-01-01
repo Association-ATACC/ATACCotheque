@@ -180,6 +180,9 @@ Then:
 ### Before pushing
 
 ```bash
+# Anywhere: format TypeScript, CSS, JSON, YAML, Markdown, shell and Nix files
+nix fmt
+
 # In app/server: types
 bunx tsc --noEmit
 
@@ -212,7 +215,6 @@ If you add a feature that matters to users, add a step to this scenario.
 ```bash
 nix build -L .#checks.x86_64-linux.package    # Packages and end-to-end scenario, without VM
 nix flake check -L                            # Everything, including the NixOS VMs (needs KVM)
-nix fmt                                       # Formats the Nix files
 ```
 
 See [nix/README.md](../nix/README.md#tests).
@@ -224,6 +226,7 @@ See [nix/README.md](../nix/README.md#tests).
 | Job                  | Checks                                                                    |
 | -------------------- | ------------------------------------------------------------------------- |
 | Nix / flake          | The flake evaluates, `flake.lock` is up to date, `nix develop` works       |
+| Nix / formatting     | `nix fmt` would not change any file                                       |
 | Nix / package        | The packages pass the end-to-end scenario, on x86_64 and ARM              |
 | Nix / nixos-*        | The NixOS module works in virtual machines, with a local and a remote database |
 | Docker / production  | The image passes the end-to-end scenario, and data survives new containers |

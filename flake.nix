@@ -39,6 +39,6 @@
         default = import ./nix/shell.nix { inherit pkgs; };
       });
 
-      formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
+      formatter = forAllSystems (pkgs: pkgs.callPackage ./nix/treefmt.nix { });
     };
 }

@@ -78,6 +78,7 @@ BREAKING CHANGE: UPLOAD_DIR is removed, use FILES_DIR instead.
 **Everywhere**
 
 - Write names, comments and documentation in English. Text shown to users, including API errors, is in French.
+- Format your changes with `nix fmt`. It covers the whole repository, and CI fails if a file is not formatted.
 - Keep a pull request to one subject. Leave unrelated reformatting out of it.
 - Never commit a secret, a `.env` file, a backup or real user data. Backups contain password hashes and MFA secrets.
 
@@ -96,7 +97,6 @@ BREAKING CHANGE: UPLOAD_DIR is removed, use FILES_DIR instead.
 **Docker and Nix** ([README](../nix/README.md))
 
 - Both are supported: a change to the configuration must work with each of them.
-- Format the Nix files with `nix fmt`.
 
 ## Pull requests
 
