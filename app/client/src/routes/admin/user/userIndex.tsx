@@ -3,10 +3,8 @@ import { Drama, User2 } from "lucide-react";
 import { User } from "./user";
 import { Role } from "./role";
 
-
 export function UserIndex() {
-  
-  return(
+  return (
     <Tabs defaultValue="user">
       <div className="flex justify-center mt-3">
         <TabsList>
@@ -27,5 +25,5 @@ export function UserIndex() {
         <Role />
       </TabsContent>
     </Tabs>
-  )
+  );
 }

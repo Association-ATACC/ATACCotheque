@@ -1,10 +1,14 @@
-import speakeasy from 'speakeasy';
-import prisma from '../prisma.js';
-import bcrypt from 'bcryptjs';
-import type { MfaStrategy, ChallengeData, MfaVerifyOptions } from './MfaStrategy.js';
+import speakeasy from "speakeasy";
+import prisma from "../prisma.js";
+import bcrypt from "bcryptjs";
+import type {
+  MfaStrategy,
+  ChallengeData,
+  MfaVerifyOptions,
+} from "./MfaStrategy.js";
 
 export class TotpStrategy implements MfaStrategy {
-  readonly name = 'totp';
+  readonly name = "totp";
 
   /** TOTP ne nécessite pas de challenge serveur. */
   async generateChallenge(_userId: string): Promise<ChallengeData> {
@@ -27,12 +31,14 @@ export class TotpStrategy implements MfaStrategy {
 
     // Try TOTP verification first if code is all digits
     if (/^\d{6}$/.test(code)) {
-      if (speakeasy.totp.verify({
-        secret: user.totpSecret,
-        encoding: 'base32',
-        token: code,
-        window: 1, 
-      })) {
+      if (
+        speakeasy.totp.verify({
+          secret: user.totpSecret,
+          encoding: "base32",
+          token: code,
+          window: 1,
+        })
+      ) {
         return true;
       }
     }
@@ -46,9 +52,9 @@ export class TotpStrategy implements MfaStrategy {
           where: { id: userId },
           data: {
             totpBackupCodes: {
-              set: user.totpBackupCodes.filter(c => c !== backupCode)
-            }
-          }
+              set: user.totpBackupCodes.filter((c) => c !== backupCode),
+            },
+          },
         });
         return true;
       }
@@ -61,6 +67,6 @@ export class TotpStrategy implements MfaStrategy {
       where: { id: userId },
       select: { mfaEnabled: true, mfaMethod: true },
     });
-    return user?.mfaEnabled === true && user?.mfaMethod === 'totp';
+    return user?.mfaEnabled === true && user?.mfaMethod === "totp";
   }
 }

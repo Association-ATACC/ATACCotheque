@@ -1,7 +1,20 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -14,14 +27,14 @@ import { apiRequest, getRequestMessage } from "@/services/api";
 import { toast } from "sonner";
 
 type RoleFormDialogProps = {
-  mode: 'create' | 'edit';
+  mode: "create" | "edit";
   role?: Role & { permissions?: PermissionKey[] };
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRoleSaved?: (role: Role) => void;
   title: string;
   description: string;
-}
+};
 
 export function RoleFormDialog({
   mode,
@@ -34,12 +47,12 @@ export function RoleFormDialog({
 }: RoleFormDialogProps) {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setLoading] = useState(false);
-  const [name, setName] = useState(role?.name || '');
-  const [color, setColor] = useState(role?.color || '#e94e1b');
+  const [name, setName] = useState(role?.name || "");
+  const [color, setColor] = useState(role?.color || "#e94e1b");
   // Initialize with role permissions if editing, or empty if creating
-  const [selectedAccessRights, setSelectedAccessRights] = useState<PermissionKey[]>(
-    (role?.permissions as PermissionKey[]) || []
-  );
+  const [selectedAccessRights, setSelectedAccessRights] = useState<
+    PermissionKey[]
+  >((role?.permissions as PermissionKey[]) || []);
 
   useEffect(() => {
     if (open) {
@@ -48,8 +61,8 @@ export function RoleFormDialog({
         setColor(role.color);
         setSelectedAccessRights((role.permissions as PermissionKey[]) || []);
       } else {
-        setName('');
-        setColor('#e94e1b');
+        setName("");
+        setColor("#e94e1b");
         setSelectedAccessRights([]);
       }
       setError(null);
@@ -57,12 +70,10 @@ export function RoleFormDialog({
   }, [role, open]);
 
   const handleAccessRightChange = (key: PermissionKey, checked: boolean) => {
-    setSelectedAccessRights(prev => 
-      checked 
-        ? [...prev, key]
-        : prev.filter(k => k !== key)
+    setSelectedAccessRights((prev) =>
+      checked ? [...prev, key] : prev.filter((k) => k !== key),
     );
-  }
+  };
 
   const handleOpenChange = (newOpen: boolean) => {
     onOpenChange(newOpen);
@@ -73,36 +84,42 @@ export function RoleFormDialog({
     setLoading(true);
 
     if (!name) {
-      setError('Veuillez entrer un nom de rôle.');
+      setError("Veuillez entrer un nom de rôle.");
       setLoading(false);
       return;
     }
 
     try {
       let response;
-      if (mode === 'create') {
-        response = await apiRequest.post('/role', {
+      if (mode === "create") {
+        response = await apiRequest.post("/role", {
           name,
           color,
           permissions: selectedAccessRights,
         });
       } else {
-        const updateData: { name: string; color: string; permissions: PermissionKey[] } = { name, color, permissions: selectedAccessRights };
+        const updateData: {
+          name: string;
+          color: string;
+          permissions: PermissionKey[];
+        } = { name, color, permissions: selectedAccessRights };
         response = await apiRequest.put(`/role/${role?.id}`, updateData);
       }
 
       const { data } = response;
       onRoleSaved?.(data);
       handleOpenChange(false);
-      toast(`Le rôle "${data.name}" à bien été ${mode === 'create' ? 'ajouté' : 'modifié'}`);
+      toast(
+        `Le rôle "${data.name}" à bien été ${mode === "create" ? "ajouté" : "modifié"}`,
+      );
     } catch (err) {
       setError(getRequestMessage(err));
     } finally {
       setLoading(false);
     }
-  }
+  };
 
-  return(
+  return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
@@ -136,13 +153,16 @@ export function RoleFormDialog({
               <Field>
                 <FieldLabel>
                   Couleur du rôle
-                  <span className="text-muted-foreground text-sm"> (optionnel)</span>
+                  <span className="text-muted-foreground text-sm">
+                    {" "}
+                    (optionnel)
+                  </span>
                 </FieldLabel>
                 <Input
                   type="color"
                   value={color}
                   onChange={(e) => {
-                    setColor(e.target.value)
+                    setColor(e.target.value);
                   }}
                 />
               </Field>
@@ -152,19 +172,28 @@ export function RoleFormDialog({
               <FieldLabel>Permissions</FieldLabel>
               <ScrollArea className="h-96 w-full rounded-md border p-4 [&_[data-radix-scroll-area-viewport]]:scrollbar-visible">
                 <div className="flex flex-col md:grid md:grid-cols-2 gap-4">
-                  {(Object.entries(PERMISSION_DETAILS) as [PermissionKey, typeof PERMISSION_DETAILS[PermissionKey]][]).map(([key, details]) => (
+                  {(
+                    Object.entries(PERMISSION_DETAILS) as [
+                      PermissionKey,
+                      (typeof PERMISSION_DETAILS)[PermissionKey],
+                    ][]
+                  ).map(([key, details]) => (
                     <FieldLabel key={key}>
                       <Field orientation="horizontal" className="gap-2">
-                        <Checkbox 
-                          id={`toggle-checkbox-${key}`} 
+                        <Checkbox
+                          id={`toggle-checkbox-${key}`}
                           name={`toggle-checkbox-${key}`}
                           checked={selectedAccessRights.includes(key)}
-                          onCheckedChange={(checked) => handleAccessRightChange(key, checked as boolean)}
+                          onCheckedChange={(checked) =>
+                            handleAccessRightChange(key, checked as boolean)
+                          }
                         />
                         <FieldContent>
-                          <FieldTitle className="text-sm">{details.label}</FieldTitle>
+                          <FieldTitle className="text-sm">
+                            {details.label}
+                          </FieldTitle>
                           <FieldDescription className="text-xs">
-                            {details.description || 'No description'}
+                            {details.description || "No description"}
                           </FieldDescription>
                         </FieldContent>
                       </Field>
@@ -183,5 +212,5 @@ export function RoleFormDialog({
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

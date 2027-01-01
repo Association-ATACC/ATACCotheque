@@ -1,4 +1,4 @@
-import { JwtPayload } from 'jsonwebtoken';
+import { JwtPayload } from "jsonwebtoken";
 
 /**
  * Token émis immédiatement après validation du couple username/password.
@@ -6,7 +6,7 @@ import { JwtPayload } from 'jsonwebtoken';
  * Valable 5 minutes, consommé lors de la vérification MFA.
  */
 export interface PreAuthJwtPayload extends JwtPayload {
-  type: 'pre-auth';
+  type: "pre-auth";
   userId: string;
   username: string;
 }
@@ -17,7 +17,7 @@ export interface PreAuthJwtPayload extends JwtPayload {
  * `mfaVerified: true` est un invariant garanti à la construction.
  */
 export interface SessionJwtPayload extends JwtPayload {
-  type: 'session';
+  type: "session";
   userId: string;
   username: string;
   mfaVerified: true;
@@ -30,9 +30,9 @@ export interface SessionJwtPayload extends JwtPayload {
  */
 export type AppJwtPayload = PreAuthJwtPayload | SessionJwtPayload;
 
-declare module 'express-serve-static-core' {
+declare module "express-serve-static-core" {
   interface Request {
     userId?: string;
-    jwtPayload?: SessionJwtPayload; 
+    jwtPayload?: SessionJwtPayload;
   }
 }

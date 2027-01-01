@@ -4,7 +4,7 @@ import prisma from "../lib/prisma.js";
 export const verifyOnboardingCompleted = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const jwtPayload = req.jwtPayload;
@@ -17,11 +17,11 @@ export const verifyOnboardingCompleted = async (
     // Sinon, on vérifie les étapes d'onboarding restantes pour l'utilisateur
     const user = await prisma.user.findUnique({
       where: { id: req.userId },
-      select: { 
+      select: {
         passwordChangeRequired: true,
         mfaSetupRequired: true,
-        mfaEnabled: true
-      }
+        mfaEnabled: true,
+      },
     });
 
     if (!user) {
@@ -32,17 +32,19 @@ export const verifyOnboardingCompleted = async (
     const needMfaSetup = user.mfaSetupRequired && !user.mfaEnabled;
 
     if (needPasswordChange || needMfaSetup) {
-      return res.status(403).json({ 
+      return res.status(403).json({
         error: "Onboarding incomplet",
         onboardingSteps: {
           passwordChangeRequired: needPasswordChange,
-          mfaSetupRequired: needMfaSetup
-        }
+          mfaSetupRequired: needMfaSetup,
+        },
       });
     }
 
     next();
   } catch (error) {
-    return res.status(500).json({ error: "Erreur lors de la vérification de l'onboarding" });
+    return res
+      .status(500)
+      .json({ error: "Erreur lors de la vérification de l'onboarding" });
   }
-}
+};

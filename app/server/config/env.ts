@@ -89,8 +89,6 @@ const clientDir = process.env.CLIENT_DIR?.trim();
 export const CLIENT_DIR = clientDir ? path.resolve(clientDir) : null;
 
 if (errors.length > 0) {
-  console.error(
-    ["Invalid environment, stopping:", ...errors].join("\n  - "),
-  );
+  console.error(["Invalid environment, stopping:", ...errors].join("\n  - "));
   process.exit(1);
 }

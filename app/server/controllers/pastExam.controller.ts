@@ -240,15 +240,19 @@ function sendStoredFile(
   }
 
   res.setHeader("Content-Disposition", `inline; filename="${downloadName}"`);
-  res.sendFile(path.relative(FILES_DIR, filePath), { root: FILES_DIR }, (err) => {
-    if (!err || res.headersSent) return;
-    console.error("Erreur d'envoi du fichier:", err);
-    res.removeHeader("Content-Disposition");
-    const missing = (err as NodeJS.ErrnoException).code === "ENOENT";
-    res
-      .status(missing ? 404 : 500)
-      .json({ error: missing ? "Fichier introuvable" : "Erreur de fichier" });
-  });
+  res.sendFile(
+    path.relative(FILES_DIR, filePath),
+    { root: FILES_DIR },
+    (err) => {
+      if (!err || res.headersSent) return;
+      console.error("Erreur d'envoi du fichier:", err);
+      res.removeHeader("Content-Disposition");
+      const missing = (err as NodeJS.ErrnoException).code === "ENOENT";
+      res
+        .status(missing ? 404 : 500)
+        .json({ error: missing ? "Fichier introuvable" : "Erreur de fichier" });
+    },
+  );
 }
 
 /** Deletes a stored file if it exists. */

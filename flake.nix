@@ -12,7 +12,8 @@
         "x86_64-linux"
         "aarch64-linux"
       ];
-      forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      forAllSystems =
+        f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
       packages = forAllSystems (
@@ -24,21 +25,29 @@
       );
 
       overlays.default = final: _prev: {
-        ataccotheque-backend = self.packages.${final.stdenv.hostPlatform.system}.backend;
-        ataccotheque-frontend = self.packages.${final.stdenv.hostPlatform.system}.frontend;
+        ataccotheque-backend =
+          self.packages.${final.stdenv.hostPlatform.system}.backend;
+        ataccotheque-frontend =
+          self.packages.${final.stdenv.hostPlatform.system}.frontend;
       };
 
       nixosModules = {
         default = self.nixosModules.ataccotheque;
-        ataccotheque = lib.modules.importApply ./nix/modules/nixos.nix { inherit self; };
+        ataccotheque = lib.modules.importApply ./nix/modules/nixos.nix {
+          inherit self;
+        };
       };
 
-      checks = forAllSystems (pkgs: import ./nix/tests { inherit self pkgs; });
+      checks = forAllSystems (
+        pkgs: import ./nix/tests { inherit self pkgs; }
+      );
 
       devShells = forAllSystems (pkgs: {
         default = import ./nix/shell.nix { inherit pkgs; };
       });
 
-      formatter = forAllSystems (pkgs: pkgs.callPackage ./nix/treefmt.nix { });
+      formatter = forAllSystems (
+        pkgs: pkgs.callPackage ./nix/treefmt.nix { }
+      );
     };
 }

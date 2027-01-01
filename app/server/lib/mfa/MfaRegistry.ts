@@ -1,6 +1,6 @@
-import type { MfaStrategy } from './MfaStrategy.js';
-import { TotpStrategy } from './TotpStrategy.js';
-import { WebAuthnStrategy } from './WebAuthnStrategy.js';
+import type { MfaStrategy } from "./MfaStrategy.js";
+import { TotpStrategy } from "./TotpStrategy.js";
+import { WebAuthnStrategy } from "./WebAuthnStrategy.js";
 
 /**
  * Registre central des stratégies MFA disponibles.

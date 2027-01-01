@@ -46,13 +46,18 @@ nix/
 }
 ```
 
-This also sets up PostgreSQL and Meilisearch on the same machine. Generate both secrets with `openssl rand -hex 32` and keep them out of the Nix store: use sops-nix, agenix, or a plain file readable by root.
+This also sets up PostgreSQL and Meilisearch on the same machine. Generate
+both secrets with `openssl rand -hex 32` and keep them out of the Nix store:
+use sops-nix, agenix, or a plain file readable by root.
 
-**First login:** the first start creates the account `admin` with the password `admin`. Log in right away to change the password and set up MFA, before exposing the service.
+**First login:** the first start creates the account `admin` with the password
+`admin`. Log in right away to change the password and set up MFA, before
+exposing the service.
 
 ### HTTPS
 
-Browsers only send the session cookie over HTTPS. Any reverse proxy works: forward everything to port 3000 and allow large uploads. With Caddy:
+Browsers only send the session cookie over HTTPS. Any reverse proxy works:
+forward everything to port 3000 and allow large uploads. With Caddy:
 
 ```nix
 services.caddy = {
@@ -61,7 +66,8 @@ services.caddy = {
 };
 ```
 
-With nginx, raise `client_max_body_size` (1 MB by default): the server already enforces its own limits.
+With nginx, raise `client_max_body_size` (1 MB by default): the server already
+enforces its own limits.
 
 ### Remote database and Meilisearch
 
@@ -83,7 +89,8 @@ services.ataccotheque = {
 
 ### Options
 
-All under `services.ataccotheque`. See [modules/nixos.nix](modules/nixos.nix) for the full descriptions.
+All under `services.ataccotheque`. See [modules/nixos.nix](modules/nixos.nix)
+for the full descriptions.
 
 | Option                                         | Default                           |
 | ---------------------------------------------- | --------------------------------- |
@@ -115,14 +122,18 @@ nix build -L .#checks.x86_64-linux.nixos-remote-database
 
 ### Updating dependencies
 
-When `bun.lock` changes, the `hash` of `nodeModules` must change too, in `packages/backend.nix` or `packages/frontend.nix`:
+When `bun.lock` changes, the `hash` of `nodeModules` must change too, in
+`packages/backend.nix` or `packages/frontend.nix`:
 
 1. Replace it with `lib.fakeHash`.
 2. Run `nix build .#backend` (or `.#frontend`).
 3. Copy the hash that Nix prints.
 
-If you forget, a machine that already has the old dependencies silently keeps using them.
+If you forget, a machine that already has the old dependencies silently keeps
+using them.
 
 ### Prisma
 
-Migrations run with the Prisma CLI of nixpkgs, not the one of `bun.lock`, because it must have the same version as its engine. Keep both on the same major version.
+Migrations run with the Prisma CLI of nixpkgs, not the one of `bun.lock`,
+because it must have the same version as its engine. Keep both on the same
+major version.

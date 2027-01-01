@@ -9,17 +9,17 @@ import {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { ShieldQuestionMark } from "lucide-react"
+} from "@/components/ui/alert-dialog";
+import { ShieldQuestionMark } from "lucide-react";
 
 interface DeleteConfirmDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onConfirm: () => void
-  title?: string
-  description?: string
-  itemName?: string
-  size?: "default" | "sm"
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
+  title?: string;
+  description?: string;
+  itemName?: string;
+  size?: "default" | "sm";
 }
 
 export function ActionConfirmDialog({
@@ -28,7 +28,7 @@ export function ActionConfirmDialog({
   onConfirm,
   title = "Êtes vous sure de vouloire continuer ?",
   description = "Cette action est irréversible.",
-  size = "sm"
+  size = "sm",
 }: DeleteConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -38,17 +38,13 @@ export function ActionConfirmDialog({
             <ShieldQuestionMark />
           </AlertDialogMedia>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {description}
-          </AlertDialogDescription>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel variant="outline">Annuler</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>
-            Appliquer
-          </AlertDialogAction>
+          <AlertDialogAction onClick={onConfirm}>Appliquer</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  )
+  );
 }

@@ -1,17 +1,17 @@
-import { Request, Response } from 'express';
+import { Request, Response } from "express";
 import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
   type AuthenticationResponseJSON,
   type AuthenticatorTransportFuture,
-} from '@simplewebauthn/server';
-import prisma from '../lib/prisma.js';
-import { cookieOptions } from '../utils/cookieOptions.js';
+} from "@simplewebauthn/server";
+import prisma from "../lib/prisma.js";
+import { cookieOptions } from "../utils/cookieOptions.js";
 import {
   WEBAUTHN_ORIGIN as ORIGIN,
   WEBAUTHN_RP_ID as RP_ID,
-} from '../config/env.js';
-import { generateSessionToken } from '../utils/jwtHelper.js';
+} from "../config/env.js";
+import { generateSessionToken } from "../utils/jwtHelper.js";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -28,7 +28,7 @@ export const getPasskeyChallenge = async (_req: Request, res: Response) => {
     const options = await generateAuthenticationOptions({
       rpID: RP_ID,
       allowCredentials: [], // discoverable credential — aucun userId requis
-      userVerification: 'required',
+      userVerification: "required",
     });
 
     const stored = await prisma.passkeyLoginChallenge.create({
@@ -40,8 +40,10 @@ export const getPasskeyChallenge = async (_req: Request, res: Response) => {
 
     return res.status(200).json({ challengeId: stored.id, ...options });
   } catch (error) {
-    console.error('[Passkey] Erreur génération challenge :', error);
-    return res.status(500).json({ error: 'Impossible de générer le challenge.' });
+    console.error("[Passkey] Erreur génération challenge :", error);
+    return res
+      .status(500)
+      .json({ error: "Impossible de générer le challenge." });
   }
 };
 
@@ -53,12 +55,13 @@ export const getPasskeyChallenge = async (_req: Request, res: Response) => {
  * Body : { challengeId: string } + AuthenticationResponseJSON (à plat)
  */
 export const verifyPasskeyLogin = async (req: Request, res: Response) => {
-  const { challengeId, ...assertionBody } = req.body as AuthenticationResponseJSON & {
-    challengeId: string;
-  };
+  const { challengeId, ...assertionBody } =
+    req.body as AuthenticationResponseJSON & {
+      challengeId: string;
+    };
 
   if (!challengeId) {
-    return res.status(400).json({ error: 'challengeId manquant.' });
+    return res.status(400).json({ error: "challengeId manquant." });
   }
 
   // 1. Récupérer et valider le challenge stocké
@@ -67,14 +70,14 @@ export const verifyPasskeyLogin = async (req: Request, res: Response) => {
   });
 
   if (!stored) {
-    return res.status(400).json({ error: 'Challenge introuvable.' });
+    return res.status(400).json({ error: "Challenge introuvable." });
   }
 
   // supprimer le challenge
   await prisma.passkeyLoginChallenge.delete({ where: { id: challengeId } });
 
   if (stored.expiresAt < new Date()) {
-    return res.status(401).json({ error: 'Challenge expiré. Réessayez.' });
+    return res.status(401).json({ error: "Challenge expiré. Réessayez." });
   }
 
   // 2. Retrouver le credential par son id (clé primaire)
@@ -90,7 +93,7 @@ export const verifyPasskeyLogin = async (req: Request, res: Response) => {
   });
 
   if (!credential) {
-    return res.status(401).json({ error: 'Credential inconnu.' });
+    return res.status(401).json({ error: "Credential inconnu." });
   }
 
   // 3. Vérifier la réponse cryptographique
@@ -112,14 +115,17 @@ export const verifyPasskeyLogin = async (req: Request, res: Response) => {
       requireUserVerification: true,
     });
     verified = result.verified;
-    newCounter = result.authenticationInfo?.newCounter ?? Number(credential.counter);
+    newCounter =
+      result.authenticationInfo?.newCounter ?? Number(credential.counter);
   } catch (error) {
-    console.error('[Passkey] Erreur vérification :', error);
-    return res.status(401).json({ error: 'Vérification WebAuthn échouée.' });
+    console.error("[Passkey] Erreur vérification :", error);
+    return res.status(401).json({ error: "Vérification WebAuthn échouée." });
   }
 
   if (!verified) {
-    return res.status(401).json({ error: 'Authentification WebAuthn refusée.' });
+    return res
+      .status(401)
+      .json({ error: "Authentification WebAuthn refusée." });
   }
 
   // 4. Mettre à jour le compteur et la date de dernière utilisation
@@ -148,7 +154,7 @@ export const verifyPasskeyLogin = async (req: Request, res: Response) => {
   });
 
   if (!user) {
-    return res.status(401).json({ error: 'Utilisateur introuvable.' });
+    return res.status(401).json({ error: "Utilisateur introuvable." });
   }
 
   // 6. Émettre le session token
@@ -160,7 +166,7 @@ export const verifyPasskeyLogin = async (req: Request, res: Response) => {
     mfaEnabled: user.mfaEnabled,
   });
 
-  res.cookie('jwt', sessionToken, cookieOptions);
+  res.cookie("jwt", sessionToken, cookieOptions);
 
   return res.status(200).json({
     id: user.id,

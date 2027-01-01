@@ -36,7 +36,7 @@ export function LevelForm({
   onCancel,
 }: LevelFormProps) {
   const [selectedLevelId, setSelectedLevelId] = useState<string>(
-    initialData?.levelId?.toString() ?? ""
+    initialData?.levelId?.toString() ?? "",
   );
 
   useEffect(() => {
