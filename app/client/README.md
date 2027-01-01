@@ -16,10 +16,11 @@ the [server](../server/README.md) serves in production.
 | `/exam/:examId`        | Read an exam and its annexes                | Everyone               |
 | `/upload`              | Submit an exam, published after validation  | Everyone               |
 | `/contact`             | Contact the association                     | Everyone               |
-| `/login`               | Log in with a password or a passkey         | Logged-out users       |
-| `/mfa-challenge`       | Second step of the login                    | During login           |
-| `/onboarding`          | First login: new password and MFA setup     | New accounts           |
+| `/login`               | Log in with a passkey or a password         | Logged-out users       |
+| `/mfa-challenge`       | 2FA code, after the password                | During login           |
+| `/onboarding`          | First login: new password, passkey or 2FA   | New accounts           |
 | `/admin/dashboard`     | Overview                                    | Logged-in users        |
+| `/admin/security`      | Manage one's own passkeys and 2FA           | Logged-in users        |
 | `/admin/exams`         | List of all the exams                       | `MANAGE_EXAMS`         |
 | `/admin/validExam`     | Validate the submitted exams                | `MANAGE_EXAMS`         |
 | `/admin/manageExam`    | Edit an exam                                | `MANAGE_EXAMS`         |

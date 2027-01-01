@@ -37,7 +37,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (
     credentials?: { username: string; password: string } | null,
-  ) => Promise<{ requiresMfa: boolean; mfaMethod?: string }>;
+  ) => Promise<{ requiresMfa: boolean }>;
   refreshAuth: () => Promise<{ requiresOnboarding: boolean }>;
   logout: () => Promise<void>;
   forceLogout: () => void;
@@ -101,7 +101,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (
     credentials?: { username: string; password: string } | null,
-  ): Promise<{ requiresMfa: boolean; mfaMethod?: string }> => {
+  ): Promise<{ requiresMfa: boolean }> => {
     try {
       const { data } = credentials
         ? await apiRequest.post("/user/login", credentials)
@@ -109,7 +109,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       // Credentials valides mais MFA requis : ne pas encore authentifier
       if (data?.requiresMfa === true) {
-        return { requiresMfa: true, mfaMethod: data.mfaMethod };
+        return { requiresMfa: true };
       }
 
       setUser(data);

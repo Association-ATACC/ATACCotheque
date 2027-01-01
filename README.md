@@ -48,8 +48,8 @@ The application listens on http://localhost:8099. Exams are stored in
 `../files` and backups in `../export`, next to the repository.
 
 **First login:** the first start creates the account `admin` with the password
-`admin`. Log in right away to change the password and set up MFA, before
-exposing the service.
+`admin`. Log in right away to change the password and set up a passkey or 2FA,
+before exposing the service.
 
 **HTTPS:** browsers only send the session cookie over HTTPS, except on
 `localhost`. Put an HTTPS reverse proxy in front of port 8099, and let it
@@ -101,7 +101,7 @@ Import/Export page. Paths in the database are relative to `FILES_DIR`, so a
 backup can move between Docker and NixOS.
 
 Restoring replaces the exams and the course structure. It does **not** restore
-accounts, roles or passkeys. Archives do contain password hashes and MFA
+accounts, roles or passkeys. Archives do contain password hashes and 2FA
 secrets: keep them private and never commit them.
 
 ## Documentation

@@ -1,30 +1,26 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { TotpChallenge } from "@/components/mfa/TotpChallenge";
-import { WebAuthnChallenge } from "@/components/mfa/WebAuthnChallenge";
+import { TotpChallenge } from "@/components/auth/TotpChallenge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import logo from "/atacc_logo.png";
-
-interface MfaChallengeState {
-  method?: "totp" | "webauthn";
-  from?: string;
-}
 
 export function MfaChallenge() {
   const { state } = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
-  const { method, from = "/admin" } = (state as MfaChallengeState) ?? {};
+  const from = (state as { from?: string } | null)?.from;
 
-  // Si déjà authentifié (session cookie présent) ou pas de méthode : rediriger
+  // Si déjà authentifié (session cookie présent) ou arrivée sans passer par /login : rediriger
   useEffect(() => {
-    if (isAuthenticated || !method) {
-      navigate(isAuthenticated ? from : "/login", { replace: true });
+    if (isAuthenticated || !from) {
+      navigate(isAuthenticated ? (from ?? "/admin") : "/login", {
+        replace: true,
+      });
     }
-  }, [isAuthenticated, method]);
+  }, [isAuthenticated, from, navigate]);
 
-  if (!method) return null;
+  if (!from) return null;
 
   return (
     <div className="bg-background flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
@@ -38,8 +34,7 @@ export function MfaChallenge() {
           </div>
         </CardHeader>
         <CardContent>
-          {method === "totp" && <TotpChallenge redirectTo={from} />}
-          {method === "webauthn" && <WebAuthnChallenge redirectTo={from} />}
+          <TotpChallenge redirectTo={from} />
         </CardContent>
       </Card>
     </div>

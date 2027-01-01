@@ -6,6 +6,7 @@ import roleRouter from "./routes/role.route.js";
 import onboardingRouter from "./routes/onboarding.route.js";
 import mfaRouter from "./routes/mfa.route.js";
 import passkeyRouter from "./routes/passkey.route.js";
+import authMethodsRouter from "./routes/authMethods.route.js";
 import majorRouter from "./routes/major.route.js";
 import levelRouter from "./routes/level.route.js";
 import parcoursRouter from "./routes/parcours.route.js";
@@ -58,6 +59,7 @@ app.use(cookieParser());
 // Routes
 api.use("/health", healthRouter);
 api.use("/auth/passkey", passkeyRouter);
+api.use("/auth-methods", authMethodsRouter);
 api.use("/user/mfa", mfaRouter);
 api.use("/user", userRouter);
 api.use("/role", roleRouter);

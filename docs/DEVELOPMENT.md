@@ -37,8 +37,8 @@ docker compose -f docker-compose.dev.yml exec backend bunx prisma db seed
 ```
 
 **3. Open http://localhost:5173/login** and log in as `admin`, with the
-password `admin`. The first login asks for a new password and sets up MFA,
-with an authenticator app or a passkey.
+password `admin`. The first login asks for a new password, then for a passkey
+or an authenticator app (2FA).
 
 | Service     | URL                   | Notes                                 |
 | ----------- | --------------------- | ------------------------------------- |
@@ -132,7 +132,7 @@ folders.
 router.post(
   "/",
   verifyToken, // logged in
-  verifyOnboardingCompleted, // password changed and MFA set up
+  verifyOnboardingCompleted, // password changed, passkey or 2FA set up
   verifyPerms(AppPermission.MANAGE_PEDAGO), // has the permission
   createLevel,
 );
@@ -240,7 +240,7 @@ add new ones.
 ### End-to-end scenario
 
 [`nix/tests/e2e.sh`](../nix/tests/e2e.sh) goes through the whole application:
-login with MFA, upload, validation, search, backup and restore. It is the same
+login with 2FA, upload, validation, search, backup and restore. It is the same
 on Docker and on NixOS.
 
 It needs `curl`, `jq` and `oathtool`, and an **empty production
@@ -305,6 +305,6 @@ await fetch("http://localhost:3000/pastExam/search/rebuild", { method: "POST", c
 **"Trop de tentatives de connexion".** The number of attempts is limited for
 15 minutes. Restarting the server resets it: `docker compose restart backend`.
 
-**You lost the password or the MFA of the admin account.** Start again with an
-empty database: `docker compose down -v`, then follow
+**You lost the password, the passkeys or the 2FA of the admin account.** Start
+again with an empty database: `docker compose down -v`, then follow
 [Getting started](#getting-started).

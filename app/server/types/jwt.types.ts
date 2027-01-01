@@ -12,15 +12,16 @@ export interface PreAuthJwtPayload extends JwtPayload {
 }
 
 /**
- * Token émis après validation complète : credentials + MFA (ou onboarding initial).
+ * Token émis après validation complète : passkey, ou mot de passe + 2FA (ou
+ * mot de passe seul tant que l'onboarding n'est pas terminé).
  * Seul token accepté par verifyToken sur les routes protégées.
- * `mfaVerified: true` est un invariant garanti à la construction.
  */
 export interface SessionJwtPayload extends JwtPayload {
   type: "session";
   userId: string;
   username: string;
-  mfaVerified: true;
+  /** Time of the login, in seconds. Missing from the oldest sessions. */
+  authTime?: number;
   onboardingComplete: boolean;
 }
 

@@ -44,6 +44,21 @@ export const uploadLimiter = rateLimit({
 });
 
 /**
+ * Rate limiter for POST /auth/passkey/verify, by IP address.
+ * Only the failures count: a whole campus can share the same address.
+ */
+export const passkeyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    error: "Trop de tentatives de connexion. Réessayez dans 15 minutes.",
+  },
+});
+
+/**
  * Rate limiter pour POST /user/mfa/verify.
  * Clé : userId extrait du cookie pre_auth_jwt.
  * Utiliser le userId plutôt que l'IP empêche le contournement par

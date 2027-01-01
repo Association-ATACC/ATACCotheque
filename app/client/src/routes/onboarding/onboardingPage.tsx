@@ -7,20 +7,17 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import ChangePasswordStep from "./changePasswordStep";
-import MFASetupStep from "./mfaSetupStep";
+import AuthMethodStep from "./authMethodStep";
 
 interface OnboardingStatus {
-  isFirstLogin: boolean;
   onboardingComplete: boolean;
   Steps: {
     passwordChange: {
       required: boolean;
       completed: boolean;
     };
-    mfaSetup: {
-      required: boolean;
+    authMethod: {
       completed: boolean;
-      methode: string; // 'totp' or 'webauthn'
     };
   };
 }
@@ -87,10 +84,8 @@ export default function OnboardingPage() {
                 <ChangePasswordStep onSuccess={handleSuccess} />
               )}
             {status.Steps.passwordChange.completed &&
-              status.Steps.mfaSetup.required &&
-              !status.Steps.mfaSetup.completed && (
-                <MFASetupStep onSuccess={handleSuccess} />
-                //<div className="text-center text-blue-500">Étape suivante : configuration de la MFA (en cours de développement)</div>
+              !status.Steps.authMethod.completed && (
+                <AuthMethodStep onSuccess={handleSuccess} />
               )}
           </CardContent>
         </Card>

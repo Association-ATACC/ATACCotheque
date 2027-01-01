@@ -53,8 +53,8 @@ both secrets with `openssl rand -hex 32` and keep them out of the Nix store:
 use sops-nix, agenix, or a plain file readable by root.
 
 **First login:** the first start creates the account `admin` with the password
-`admin`. Log in right away to change the password and set up MFA, before
-exposing the service.
+`admin`. Log in right away to change the password and set up a passkey or 2FA,
+before exposing the service.
 
 ### HTTPS
 

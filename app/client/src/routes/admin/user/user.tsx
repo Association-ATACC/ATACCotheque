@@ -16,7 +16,7 @@ export function User() {
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [usersToDelete, setUsersToDelete] = useState(false);
   const [openEditUser, setOpenEditUser] = useState<User | null>(null);
-  const [userToReinitMfa, setUserToReinitMfa] = useState<User | null>(null);
+  const [userToResetAuth, setUserToResetAuth] = useState<User | null>(null);
 
   const {
     data,
@@ -38,26 +38,26 @@ export function User() {
     setOpenEditUser(user);
   }, []);
 
-  // -----  MFA  -----
-  const handleReinitMfa = useCallback((user: User) => {
-    setUserToReinitMfa(user);
+  // -----  PASSKEYS AND 2FA  -----
+  const handleResetAuth = useCallback((user: User) => {
+    setUserToResetAuth(user);
   }, []);
 
-  const confirmReinitMfa = useCallback(async () => {
-    if (userToReinitMfa) {
+  const confirmResetAuth = useCallback(async () => {
+    if (userToResetAuth) {
       try {
-        await apiRequest.put(`/user/${userToReinitMfa.id}/reinit-mfa`);
+        await apiRequest.delete(`/user/${userToResetAuth.id}/auth-methods`);
         toast.success(
-          `La double authentification de ${userToReinitMfa.username} a été réinitialisée. L'utilisateur devra la configurer à nouveau lors de sa prochaine connexion.`,
+          `Les passkeys et la 2FA de ${userToResetAuth.username} ont été supprimées. Sa prochaine connexion se fera avec son mot de passe, puis lui demandera d'en configurer de nouvelles.`,
         );
-        setUserToReinitMfa(null);
+        setUserToResetAuth(null);
       } catch (err) {
         toast.error(
           `Une erreur est survenue lors de la réinitialisation : ${getRequestMessage(err)}`,
         );
       }
     }
-  }, [userToReinitMfa]);
+  }, [userToResetAuth]);
 
   // -----  DELETE  -----
   const handleDelete = useCallback((user: User) => {
@@ -131,9 +131,9 @@ export function User() {
       createColumns({
         onEdit: handleEdit,
         onDelete: handleDelete,
-        onReinitMfa: handleReinitMfa,
+        onResetAuth: handleResetAuth,
       }),
-    [handleEdit, handleDelete, handleReinitMfa],
+    [handleEdit, handleDelete, handleResetAuth],
   );
 
   return (
@@ -206,9 +206,11 @@ export function User() {
       />
 
       <ActionConfirmDialog
-        open={!!userToReinitMfa}
-        onOpenChange={(open) => !open && setUserToReinitMfa(null)}
-        onConfirm={confirmReinitMfa}
+        open={!!userToResetAuth}
+        onOpenChange={(open) => !open && setUserToResetAuth(null)}
+        onConfirm={confirmResetAuth}
+        title="Réinitialiser les passkeys et la 2FA ?"
+        description={`Toutes les passkeys et la 2FA de ${userToResetAuth?.username ?? ""} seront supprimées. Son mot de passe ne change pas.`}
       />
     </div>
   );

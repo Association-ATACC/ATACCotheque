@@ -4,6 +4,7 @@ import {
   GraduationCap,
   Home,
   Inbox,
+  KeyRound,
   LogOut,
   Monitor,
   Moon,
@@ -54,6 +55,8 @@ import { Toaster } from "../ui/sonner";
 
 import { PERMISSIONS } from "@/config/permissions";
 
+const SECURITY_ITEM = { title: "Passkeys et 2FA", url: "security" };
+
 const items = [
   {
     title: "Tableau de bord",
@@ -101,7 +104,7 @@ export function SideBar() {
   const location = useLocation();
   const pathSegments = location.pathname.split("/").filter(Boolean);
   const lastSegment = pathSegments[pathSegments.length - 1] ?? "";
-  const currentItem = items.find(
+  const currentItem = [...items, SECURITY_ITEM].find(
     (i) => i.url === lastSegment || location.pathname.endsWith(`/${i.url}`),
   );
   const sectionTitle = currentItem ? currentItem.title : "Admin";
@@ -181,6 +184,12 @@ export function SideBar() {
                   align="end"
                   sideOffset={4}
                 >
+                  <DropdownMenuItem asChild>
+                    <Link to={SECURITY_ITEM.url}>
+                      <KeyRound />
+                      {SECURITY_ITEM.title}
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuSub>
                     <DropdownMenuSubTrigger>Thème</DropdownMenuSubTrigger>
                     <DropdownMenuPortal>

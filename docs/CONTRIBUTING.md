@@ -99,7 +99,7 @@ BREAKING CHANGE: UPLOAD_DIR is removed, use FILES_DIR instead.
   fails if a file is not formatted.
 - Keep a pull request to one subject. Leave unrelated reformatting out of it.
 - Never commit a secret, a `.env` file, a backup or real user data. Backups
-  contain password hashes and MFA secrets.
+  contain password hashes and 2FA secrets.
 
 **Client** ([README](../app/client/README.md))
 

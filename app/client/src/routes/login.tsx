@@ -44,11 +44,9 @@ export function Login() {
       const result = await login({ username, password });
 
       if (result.requiresMfa) {
-        // Rediriger vers le challenge MFA en passant la méthode et la destination
+        // Mot de passe correct : demander le code de la 2FA
         const from = (location.state as { from?: string })?.from || "/admin";
-        navigate("/mfa-challenge", {
-          state: { method: result.mfaMethod, from },
-        });
+        navigate("/mfa-challenge", { state: { from } });
         return;
       }
 
